@@ -1,0 +1,23 @@
+# Secrets: never committed. Each machine creates its own from .env.example.
+.env
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Notebook autosaves
+.ipynb_checkpoints/
+
+# Local run output written into the mounted work/ folder.
+# Generated data, the Iceberg warehouse and Spark event logs are NOT here:
+# they live in Docker volumes (kk-data, kk-lake) and never touch the repo.
+work/logs/
+work/baseline_report.csv
+work/spark-warehouse/
+metastore_db/
+derby.log
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db

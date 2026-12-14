@@ -1,0 +1,18 @@
+# Line endings: store and check out text files with LF, so files the Linux
+# container reads are never given Windows (CRLF) line endings.
+* text=auto eol=lf
+
+# The lab bundle is evidence of what we were given: keep it byte-for-byte as
+# delivered. Three of these files ship with CRLF line endings
+# (generate_history.py, spark-defaults.conf, LAB_README.md), and "-text" stops
+# Git converting them. Checksums are recorded in VERSIONS.md.
+docker-compose.yml       -text
+spark-defaults.conf      -text
+generate_history.py      -text
+analyst_promo_report.py  -text
+.env.example             -text
+LAB_README.md            -text
+
+# Binary files: never convert.
+*.png  binary
+*.jpg  binary

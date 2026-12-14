@@ -1,0 +1,51 @@
+# Versions and environment
+
+Every figure in this repo was produced on the machine and versions below. Each value is copied from the output of the command beside it, not typed from memory.
+
+## Lab machine
+
+| Item | Value | Command that printed it | Recorded |
+|---|---|---|---|
+| Machine name | AMALITECH-PC-GHA-10605 | `hostname` | 2026-12-14 |
+| WSL | Ubuntu, WSL version 2 | `wsl -l -v` | 2026-12-14 |
+| Docker | 29.10.1, build c48360f | `docker --version` | 2026-12-14 |
+| Docker Compose | v5.8.1 | `docker compose version` | 2026-12-14 |
+| CPUs and memory available to Docker | 8 CPUs, 16,653,115,392 bytes | `docker info --format "CPUs={{.NCPU}} Memory={{.MemTotal}}"` | 2026-12-14 |
+| Git (host) | 2.56.0.windows.4 | `git --version` | 2026-12-14 |
+| Python (host, for `tools/`) | 3.15.2 | `python --version` | 2026-12-14 |
+
+## Inside the containers
+
+Recorded after the first `docker compose up -d`.
+
+| Item | Value | Command that printed it | Recorded |
+|---|---|---|---|
+| Image | | `docker compose images` | |
+| Spark | | `spark.version` in a Spark session | |
+| Iceberg runtime | | `docker compose exec spark ls /opt/iceberg` | |
+| Python (container) | | `docker compose exec spark python --version` | |
+| Java (container) | | `docker compose exec spark java -version` | |
+| PYTHONPATH before any override | | `docker compose exec spark bash -c 'echo $PYTHONPATH'` | |
+
+## Container limits
+
+Set by the lab's `docker-compose.yml` and never changed.
+
+| Service | CPUs | Memory | Swap |
+|---|---|---|---|
+| spark | 4 | 6 GB | none (`memswap_limit` equals `mem_limit`) |
+| pandas (baseline) | 2 | 2 GB | none |
+| spark-history | 1 | 1 GB | not set |
+
+## Lab bundle as delivered
+
+These files are kept byte-for-byte as downloaded from Evalu8 (see `.gitattributes`). The only change is the bundle's `README.md`, renamed to `LAB_README.md` so this repo's own README can sit at the top. Check any file with `Get-FileHash -Algorithm SHA256 <file>` (Windows) or `sha256sum <file>` (Linux/macOS).
+
+| File | SHA-256 |
+|---|---|
+| docker-compose.yml | 3D0AA190F139B2904A82C1AC2DDE9F2D1AA4E5BE727904AE58C4DA0B285A32FA |
+| spark-defaults.conf | B03F5F106342284361F02B0ECC29A2D6403CA48438F91D48AE2895CFDEAE141F |
+| generate_history.py | 0489B111093E4CECA694946CA010969D58FB60AFAFC6F776F1FA2FD71F5A4F54 |
+| analyst_promo_report.py | 6E170A2E0BF41E1FFF274D9102215FC526182DB073A7D3F401762AE308F1A705 |
+| .env.example | 160C68EF9E0403CF7E87BA4FBAEC18BECFA64BBBE34990284E3F736BC3A01935 |
+| LAB_README.md | 2BC3903BFD657FD53BAC06BD6803C4A820A46425ABC7A72BDE2768F3A3D496FD |
