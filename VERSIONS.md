@@ -16,16 +16,17 @@ Every figure in this repo was produced on the machine and versions below. Each v
 
 ## Inside the containers
 
-Recorded after the first `docker compose up -d`.
+Recorded after the first `docker compose up -d`. The course material refers to Spark 4.1.3 and Java 17; the image provided with the lab runs Spark 4.1.2 and Java 21, and every figure in this repo comes from these versions.
 
 | Item | Value | Command that printed it | Recorded |
 |---|---|---|---|
-| Image | | `docker compose images` | |
-| Spark | | `spark.version` in a Spark session | |
-| Iceberg runtime | | `docker compose exec spark ls /opt/iceberg` | |
-| Python (container) | | `docker compose exec spark python --version` | |
-| Java (container) | | `docker compose exec spark java -version` | |
-| PYTHONPATH before any override | | `docker compose exec spark bash -c 'echo $PYTHONPATH'` | |
+| Image | quay.io/jupyter/pyspark-notebook:2026-07-13 (image ID edec05f88e1e, 6.99 GB, linux/amd64) | `docker compose images` | 2026-12-14 |
+| Spark | 4.1.2 (Scala 2.13.17) | `docker compose exec spark spark-submit --version` | 2026-12-14 |
+| Iceberg runtime | iceberg-spark-runtime-4.1_2.13-1.11.0.jar | `docker compose exec spark ls /opt/iceberg` | 2026-12-14 |
+| Python (container) | 3.13.14 | `docker compose exec spark python --version` | 2026-12-14 |
+| Java (container) | OpenJDK 21.0.11 | `docker compose exec spark java -version` | 2026-12-14 |
+| PYTHONPATH before any override | not set (`SPARK_HOME=/usr/local/spark`) | `docker compose exec spark printenv PYTHONPATH SPARK_HOME` | 2026-12-14 |
+| Limits Docker enforces on spark | 4 CPUs (NanoCpus=4000000000), 6 GiB memory (6442450944 bytes), no swap (MemorySwap equals Memory) | `docker inspect kloudkart-05a-spark-1 --format "NanoCpus={{.HostConfig.NanoCpus}} Memory={{.HostConfig.Memory}} MemorySwap={{.HostConfig.MemorySwap}}"` | 2026-12-14 |
 
 ## Container limits
 
