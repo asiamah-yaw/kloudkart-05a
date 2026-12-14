@@ -1,0 +1,10 @@
+# Local additions to the lab's docker-compose.yml, which stays unmodified.
+# Docker Compose reads this file automatically and merges it on top.
+services:
+  spark:
+    environment:
+      # Lets scripts run with spark-submit do "import kloudkart" (the shared
+      # package in work/kloudkart/). spark-submit only puts the script's own
+      # folder on Python's import path. The image sets no PYTHONPATH
+      # (VERSIONS.md), so this adds a value and replaces nothing.
+      PYTHONPATH: /home/jovyan/work
