@@ -13,6 +13,7 @@ Every figure in this repo was produced on the machine and versions below. Each v
 | CPUs and memory available to Docker | 8 CPUs, 16,653,115,392 bytes | `docker info --format "CPUs={{.NCPU}} Memory={{.MemTotal}}"` | 2026-12-14 |
 | Git (host) | 2.56.0.windows.4 | `git --version` | 2026-12-14 |
 | Python (host, for `tools/`) | 3.15.2 | `python --version` | 2026-12-14 |
+| Operating system | Microsoft Windows 11 Business | `(Get-CimInstance Win32_OperatingSystem).Caption` | 2026-12-15 |
 
 ## Inside the containers
 

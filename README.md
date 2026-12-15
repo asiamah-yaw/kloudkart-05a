@@ -1,0 +1,94 @@
+# Kloud Kart: two years of promotion history (Lab 05A)
+
+- **Author:** Yaw Omari Asiamah
+- **Course:** DE05 Big Data and Processing Foundations, Lab 05A
+- **Last updated:** 2026-12-15
+
+A batch pipeline that turns Kloud Kart's two years of storefront exports into curated, correctable Iceberg tables, measures whether the job needs distributed processing at all, and reports what each promotion actually did. The brief is summarised in [LAB_README.md](LAB_README.md) (the lab's own README, unchanged).
+
+## Where everything is
+
+Status is updated in the same commit as the work it describes. Deliverables without a link do not exist yet.
+
+| Deliverable | File | Status |
+|---|---|---|
+| 1. Data diagnosis | data_findings.md | In progress: raw data profiled and checked against explicit schemas |
+| 2. Pipeline: full rebuild | work/jobs/ | Not started |
+| 2. Pipeline: one month reprocessed on its own | work/jobs/ | Not started |
+| 2. Pipeline: promotion-performance table | work/jobs/ | Not started |
+| 2. Pipeline: table maintenance | work/jobs/ | Not started |
+| 3. Decision notes (4 to 6 ADRs) | decisions/ | Not started |
+| 4. Measurement report | runtime_report.md | Not started |
+| 5. Memo to Nana | client_memo.md | Not started |
+| 6. Improvement beyond the brief | improvement.md | Not started |
+| Recovery runbook | runbooks/recovery.md | Not started (written before the incident drills) |
+| Post-mortems | postmortems/ | None yet |
+| Versions and environment | [VERSIONS.md](VERSIONS.md) | Recorded for the lab machine and the containers |
+| Raw data checks and their output | [work/checks/](work/checks/), [work/reports/](work/reports/) | Done for the raw exports |
+
+## Repository layout
+
+| Path | What it holds | Where it runs |
+|---|---|---|
+| `docker-compose.yml`, `spark-defaults.conf`, `generate_history.py`, `analyst_promo_report.py`, `.env.example`, `LAB_README.md` | The lab bundle, byte for byte as delivered (checksums in [VERSIONS.md](VERSIONS.md)) | Read by Docker |
+| `docker-compose.override.yml` | One addition to the bundle's compose file: lets scripts import the shared `kloudkart` package | Read by Docker automatically |
+| `work/` | All code, and the only repo folder the Spark container sees (mounted at `/home/jovyan/work`) | Inside the spark container |
+| `work/kloudkart/` | Shared code, each thing defined once: paths, schemas, the Spark session, the schema contract, report files | Imported by jobs and checks |
+| `work/jobs/` | One script per job | Inside the container |
+| `work/checks/` | Checks that prove an assumption and exit with status 1 if it fails | Inside the container |
+| `work/reports/` | Saved output of checks and jobs, one file per job and dataset, each with a header saying when and how it ran | Written by the container |
+
+The generated exports, the Iceberg warehouse and the Spark event logs live in Docker volumes (`kk-data`, `kk-lake`), never in this repository.
+
+## Setup on a new machine
+
+Tested on AMALITECH-PC-GHA-10605 (Microsoft Windows 11 Business, Docker Desktop with WSL 2). Commands are PowerShell; on macOS or Linux use `cp` instead of `Copy-Item`.
+
+1. Requirements: Docker with Compose v2, at least 4 CPUs and 8 GB of memory available to Docker (check with `docker info`), about 15 GB of free disk, Git, and Python 3.9 or newer.
+2. Clone into a folder named `kloudkart-05a` and keep that name. Docker Compose names the data volumes after the folder, so a renamed folder starts with empty volumes.
+   ```powershell
+   git clone https://github.com/asiamah-yaw/kloudkart-05a.git
+   cd kloudkart-05a
+   ```
+3. Create your own `.env`. It is ignored by Git and is the only place a secret is written.
+   ```powershell
+   Copy-Item .env.example .env
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+   In `.env`, set `COHORT` to the cohort you were given, and `JUPYTER_TOKEN` to the random string printed above (no quotes).
+4. Start the containers. The first start downloads an image of about 7 GB.
+   ```powershell
+   docker compose up -d
+   docker compose ps -a
+   ```
+   Expected: `iceberg-jar` shows `Exited (0)` (it downloaded and verified the Iceberg jar) and `spark` shows `Up (healthy)`.
+5. Generate the exports. The cohort is read from `.env` inside the container. The dev copy (2 % of the volume) is for building and testing code; every reported number comes from the full history.
+   ```powershell
+   docker compose exec spark bash -c 'python /home/jovyan/tools/generate_history.py --cohort $COHORT --out /home/jovyan/data/dev --scale 0.02'
+   docker compose exec spark bash -c 'python /home/jovyan/tools/generate_history.py --cohort $COHORT --out /home/jovyan/data/history'
+   ```
+   The generator refuses to write into a folder that is not empty. The same cohort and scale always produce the same data.
+
+## Run order
+
+Every command runs inside the container, so it is the same on Windows, macOS and Linux. Scripts that use Spark run with `spark-submit`; plain `python` cannot import PySpark in this image.
+
+| Step | Command | What it proves | Output |
+|---|---|---|---|
+| 1 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_imports.py` | The shared package and its schemas import under `spark-submit` | Screen only |
+| 2 | `docker compose exec spark python /home/jovyan/work/jobs/profile_schemas.py --dataset history` | Which schemas the raw Parquet files really have, read from their footers | [work/reports/profile_schemas_history.txt](work/reports/profile_schemas_history.txt) |
+| 3 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_raw_contract.py --dataset history` | Every raw file matches exactly one explicit schema, and Spark reads every raw row | [work/reports/check_raw_contract_history.txt](work/reports/check_raw_contract_history.txt) |
+
+Use `--dataset dev` instead of `--dataset history` while developing. Only reports from the full history are committed.
+
+## Rules this repository follows
+
+- The raw exports are read-only evidence: nothing here modifies, moves or deletes what the generator wrote.
+- Every source is read with an explicit schema, checked against the files' own footers before Spark reads them.
+- No Python UDFs over events or order lines.
+- No secret anywhere except `.env`.
+- Every number in a report comes from a file in `work/reports/` produced on the full history, on the machine and container limits stated in [VERSIONS.md](VERSIONS.md).
+
+## Use of AI
+
+Claude was used to explain concepts, review and draft code and documents, and argue against my decisions; every command was run, and every result checked, by me on the lab machine.
