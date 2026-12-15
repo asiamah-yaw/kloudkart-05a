@@ -1,0 +1,562 @@
+# profile_values on dataset 'history'
+# started 2026-12-15 11:57:03 UTC
+# script and arguments: /home/jovyan/work/jobs/profile_values.py --dataset history
+# Spark 4.1.2
+
+Value profile of /home/jovyan/data/history
+(distinct~ is an estimate, within about 5 %; columns with at most 40 get every value counted)
+
+== CLICKSTREAM_OLD
+  rows: 35,338,244
+  column           type                 nulls   distinct~  min                        max                        length
+  event_id         string                   0  33,374,340  E0                         E9999999                   2-9
+  session_id       string                   0   4,229,334  S5000000                   S9022164                   8-8
+  customer_id      bigint          11,048,623     286,562  1                          300000                     
+  product_id       int              2,210,237       1,106  10001                      11200                      
+  event_type       string                   0           5  cart_add                   wishlist                   6-9
+  event_ts         timestamp_ntz            0  16,066,627  2024-09-30 23:19:26        2025-07-12 00:35:57        
+  price_ghs        double           2,210,237       2,907  0.0                        9349.99                    
+  device           string                   0           4  android                    mobile_web                 3-10
+  city             string                   0          10  Accra                      Tema                       2-10
+  referrer         string                   0           7  direct                     whatsapp                   5-9
+  order_id         string          33,665,755     936,955  KK-1000000                 KK-1950877                 10-10
+  year             int                      0           2  2024                       2025                       
+  month            int                      0          11  1                          12                         
+
+  values of event_type:
+    page_view                                   26,462,803
+    cart_add                                     3,610,649
+    search                                       2,210,237
+    purchase                                     1,672,489
+    wishlist                                     1,382,066
+
+  values of device:
+    android                                     15,300,629
+    mobile_web                                   9,842,944
+    desktop                                      6,146,360
+    ios                                          4,048,311
+
+  values of city:
+    Accra                                       13,531,448
+    Kumasi                                       5,951,205
+    Tema                                         3,546,417
+    Takoradi                                     2,474,393
+    Tamale                                       2,077,729
+    Lagos                                        1,766,250
+    Cape Coast                                   1,738,865
+    Ho                                           1,450,821
+    Sunyani                                      1,413,234
+    Koforidua                                    1,387,882
+
+  values of referrer:
+    direct                                      12,011,977
+    google                                       8,481,447
+    whatsapp                                     4,247,962
+    facebook                                     4,237,264
+    instagram                                    3,184,508
+    tiktok                                       1,758,773
+    email                                        1,416,313
+
+  values of year:
+    2025                                        23,682,353
+    2024                                        11,655,891
+
+  values of month:
+    12                                           5,011,837
+    5                                            3,973,924
+    6                                            3,906,807
+    3                                            3,749,297
+    4                                            3,736,602
+    11                                           3,434,152
+    1                                            3,329,142
+    2                                            3,312,964
+    10                                           3,209,892
+    7                                            1,673,617
+    9                                                   10
+
+  rows by month of event_ts (left) and where they were delivered (right):
+    2024-09     year=2024/month=09                      10
+    2024-09     year=2024/month=10                     103
+    2024-10     year=2024/month=10               3,209,789
+    2024-10     year=2024/month=11                  14,541
+    2024-11     year=2024/month=11               3,419,611
+    2024-11     year=2024/month=12                  19,772
+    2024-12     year=2024/month=12               4,992,065
+    2024-12     year=2025/month=01                  15,458
+    2025-01     year=2025/month=01               3,313,684
+    2025-01     year=2025/month=02                  17,590
+    2025-02     year=2025/month=02               3,295,374
+    2025-02     year=2025/month=03                  18,187
+    2025-03     year=2025/month=03               3,731,110
+    2025-03     year=2025/month=04                  16,549
+    2025-04     year=2025/month=04               3,720,053
+    2025-04     year=2025/month=05                  17,136
+    2025-05     year=2025/month=05               3,956,788
+    2025-05     year=2025/month=06                  20,127
+    2025-06     year=2025/month=06               3,886,680
+    2025-06     year=2025/month=07                  18,598
+    2025-07     year=2025/month=07               1,655,019
+
+== CLICKSTREAM_NEW
+  rows: 72,585,144
+  column           type                 nulls   distinct~  min                        max                        length
+  event_id         string                   0  70,347,938  ev100000000                ev99999999                 10-11
+  session_id       string                   0   8,515,232  s-10000000                 s-9999999                  9-10
+  customer_id      bigint                   0     288,057  0                          300000                     
+  product_id       int              4,541,088       1,181  10001                      11200                      
+  event_type       string                   0           5  add_to_cart                wishlist                   4-11
+  event_ts         timestamp                0  28,017,361  2025-07-13 23:16:45        2026-10-01 00:25:20        
+  price_pesewas    bigint           4,541,088       3,434  0                          934999                     
+  device           string                   0           4  android                    mobile_web                 3-10
+  city             string                   0          10  Accra                      Tema                       2-10
+  referrer         string                   0           7  direct                     whatsapp                   5-9
+  order_id         string          69,147,743   1,857,709  KK-1950878                 KK-3894209                 10-10
+  app_version      string          32,835,744           5  5.0.2                      5.4.4                      5-5
+  ingest_date      date                     0         466  2025-07-13                 2026-10-03                 
+
+  values of event_type:
+    view                                        54,353,439
+    add_to_cart                                  7,415,279
+    search                                       4,541,088
+    purchase                                     3,437,401
+    wishlist                                     2,837,937
+
+  values of device:
+    android                                     31,425,465
+    mobile_web                                  20,224,100
+    desktop                                     12,611,644
+    ios                                          8,323,935
+
+  values of city:
+    Accra                                       27,852,616
+    Kumasi                                      12,206,164
+    Tema                                         7,263,841
+    Takoradi                                     5,053,968
+    Tamale                                       4,261,086
+    Lagos                                        3,647,399
+    Cape Coast                                   3,561,879
+    Ho                                           2,983,377
+    Sunyani                                      2,887,556
+    Koforidua                                    2,867,258
+
+  values of referrer:
+    direct                                      24,682,301
+    google                                      17,432,929
+    facebook                                     8,716,238
+    whatsapp                                     8,714,612
+    instagram                                    6,514,005
+    tiktok                                       3,615,068
+    email                                        2,909,991
+
+  values of app_version:
+    null                                        32,835,744
+    5.4.4                                       11,925,405
+    5.3.0                                       11,921,259
+    5.2.1                                        9,938,341
+    5.1.0                                        3,977,486
+    5.0.2                                        1,986,909
+
+  rows by month of event_ts (left) and where they were delivered (right):
+    2025-07     ingest month 2025-07             2,234,576
+    2025-07     ingest month 2025-08                18,935
+    2025-08     ingest month 2025-08             4,284,137
+    2025-08     ingest month 2025-09                17,898
+    2025-09     ingest month 2025-09             4,180,040
+    2025-09     ingest month 2025-10                18,993
+    2025-10     ingest month 2025-10             4,441,035
+    2025-10     ingest month 2025-11                32,753
+    2025-11     ingest month 2025-11             4,651,164
+    2025-11     ingest month 2025-12                19,383
+    2025-12     ingest month 2025-12             6,762,610
+    2025-12     ingest month 2026-01                22,741
+    2026-01     ingest month 2026-01             4,475,797
+    2026-01     ingest month 2026-02                24,787
+    2026-02     ingest month 2026-02             4,823,769
+    2026-02     ingest month 2026-03                25,427
+    2026-03     ingest month 2026-03             4,928,407
+    2026-03     ingest month 2026-04                23,011
+    2026-04     ingest month 2026-04             4,925,533
+    2026-04     ingest month 2026-05                23,217
+    2026-05     ingest month 2026-05             5,195,191
+    2026-05     ingest month 2026-06                20,974
+    2026-06     ingest month 2026-06             5,060,845
+    2026-06     ingest month 2026-07                21,870
+    2026-07     ingest month 2026-07             5,377,369
+    2026-07     ingest month 2026-08                27,087
+    2026-08     ingest month 2026-08             5,493,943
+    2026-08     ingest month 2026-09                23,898
+    2026-09     ingest month 2026-09             5,404,647
+    2026-09     ingest month 2026-10                24,637
+    2026-10     ingest month 2026-10                   470
+
+== ORDERS_V1
+  rows: 1,594,772
+  column           type                 nulls   distinct~  min                        max                        length
+  order_id         string                   0     899,994  KK-1000000                 KK-1906738                 10-10
+  line_no          int                      0          11  1                          11                         
+  customer_id      bigint                   0     249,916  1                          300000                     
+  product_id       int                      0       1,098  10001                      11200                      
+  quantity         int                      0         193  1                          200                        
+  unit_price_ghs   decimal(12,2)            0         612  0.00                       9349.99                    
+  discount_ghs     decimal(12,2)            0       3,542  0.00                       320230.00                  
+  promo_code       string           1,494,195          29  BLACKFRI24                 FS2506C                    7-10
+  order_ts         timestamp_ntz            0     809,413  2024-10-01 00:01:57        2025-07-01 00:58:31        
+  channel          string                   0           3  app                        whatsapp                   3-8
+  city             string                   0          10  Accra                      Tema                       2-10
+  status           string                   0           4  cancelled                  returned                   7-9
+  exported_at      timestamp_ntz            0           9  2024-11-02 02:15:00        2025-07-02 02:15:00        
+  export_date      date                     0           9  2024-11-02                 2025-07-02                 
+
+  values of line_no:
+    1                                              906,739
+    2                                              481,047
+    3                                              160,032
+    4                                               38,274
+    5                                                7,296
+    6                                                1,161
+    7                                                  185
+    8                                                   32
+    9                                                    4
+    10                                                   1
+    11                                                   1
+
+  values of promo_code:
+    null                                         1,494,195
+    BLACKFRI24                                      10,792
+    FS2412A                                          4,482
+    FS2412C                                          4,396
+    FS2506B                                          4,235
+    FS2503C                                          4,107
+    FS2504C                                          4,057
+    FS2502C                                          3,619
+    FREEGIFT                                         3,539
+    FS2504B                                          3,504
+    FS2506A                                          3,408
+    FS2505A                                          3,317
+    FS2505C                                          3,304
+    FS2501B                                          3,281
+    FS2505B                                          3,151
+    FS2504A                                          3,133
+    FS2411A                                          3,093
+    FS2506C                                          3,069
+    FS2501C                                          3,067
+    FS2502B                                          3,054
+    FS2503A                                          3,040
+    FS2411C                                          2,905
+    FS2502A                                          2,812
+    FS2410C                                          2,794
+    FS2410A                                          2,696
+    FS2411B                                          2,691
+    FS2410B                                          2,618
+    FS2501A                                          2,506
+    FS2412B                                          2,197
+    FS2503B                                          1,710
+
+  values of channel:
+    web                                            748,137
+    app                                            686,033
+    whatsapp                                       160,602
+
+  values of city:
+    Accra                                          609,812
+    Kumasi                                         265,275
+    Tema                                           159,944
+    Takoradi                                       111,201
+    Tamale                                          92,371
+    Lagos                                           79,586
+    Cape Coast                                      77,112
+    Ho                                              73,130
+    Sunyani                                         63,623
+    Koforidua                                       62,718
+
+  values of status:
+    delivered                                    1,279,387
+    pending                                        180,785
+    cancelled                                       85,310
+    returned                                        49,290
+
+  values of exported_at:
+    2025-01-02 02:15:00                            237,261
+    2025-06-02 02:15:00                            188,637
+    2025-07-02 02:15:00                            185,349
+    2025-04-02 02:15:00                            178,108
+    2025-05-02 02:15:00                            177,483
+    2024-12-02 02:15:00                            162,997
+    2025-02-02 02:15:00                            156,542
+    2025-03-02 02:15:00                            156,374
+    2024-11-02 02:15:00                            152,021
+
+  values of export_date:
+    2025-01-02                                     237,261
+    2025-06-02                                     188,637
+    2025-07-02                                     185,349
+    2025-04-02                                     178,108
+    2025-05-02                                     177,483
+    2024-12-02                                     162,997
+    2025-02-02                                     156,542
+    2025-03-02                                     156,374
+    2024-11-02                                     152,021
+
+  rows by month of order_ts (left) and where they were delivered (right):
+    2024-10     export 2024-11-02                  152,021
+    2024-11     export 2024-12-02                  162,997
+    2024-12     export 2025-01-02                  237,261
+    2025-01     export 2025-02-02                  156,542
+    2025-02     export 2025-03-02                  156,374
+    2025-03     export 2025-04-02                  178,030
+    2025-04     export 2025-04-02                       78
+    2025-04     export 2025-05-02                  177,408
+    2025-05     export 2025-05-02                       75
+    2025-05     export 2025-06-02                  188,552
+    2025-06     export 2025-06-02                       85
+    2025-06     export 2025-07-02                  185,272
+    2025-07     export 2025-07-02                       77
+
+== ORDERS_V2
+  rows: 3,715,518
+  column           type                 nulls   distinct~  min                        max                        length
+  order_id         string                   0   1,906,396  KK-1906739                 KK-3894209                 10-10
+  line_no          int                      0          11  1                          11                         
+  customer_id      string                   0     323,229  C0000001                   C0300000                   8-8
+  product_id       int                      0       1,181  10001                      11200                      
+  quantity         int                      0         195  1                          200                        
+  unit_price_ghs   decimal(12,2)            0         642  0.00                       9349.99                    
+  discount_ghs     decimal(12,2)            0       5,603  0.00                       482491.81                  
+  promo_code       string           3,462,819          49  BLACKFRI25                 FS2609C                    7-10
+  order_ts         timestamp_ntz            0   1,925,613  2025-07-01 00:03:39        2026-09-30 23:59:42        
+  channel          string                   0           3  app                        whatsapp                   3-8
+  city             string                   0          10  Accra                      Tema                       2-10
+  status           string                   0           4  cancelled                  returned                   7-9
+  exported_at      timestamp_ntz            0          16  2025-08-02 02:15:00        2026-10-02 02:15:00        
+  export_date      date                     0          16  2025-08-02                 2026-10-02                 
+
+  values of line_no:
+    1                                            2,112,658
+    2                                            1,121,175
+    3                                              372,476
+    4                                               89,048
+    5                                               16,856
+    6                                                2,804
+    7                                                  421
+    8                                                   68
+    9                                                    8
+    10                                                   3
+    11                                                   1
+
+  values of channel:
+    web                                          1,746,021
+    app                                          1,596,767
+    whatsapp                                       372,730
+
+  values of city:
+    Accra                                        1,424,354
+    Kumasi                                         619,542
+    Tema                                           369,913
+    Takoradi                                       256,305
+    Tamale                                         215,553
+    Lagos                                          186,359
+    Cape Coast                                     180,519
+    Ho                                             171,704
+    Sunyani                                        146,527
+    Koforidua                                      144,742
+
+  values of status:
+    delivered                                    2,997,032
+    pending                                        404,319
+    cancelled                                      198,493
+    returned                                       115,674
+
+  values of exported_at:
+    2026-01-02 02:15:00                            321,352
+    2026-09-02 02:15:00                            261,216
+    2026-08-02 02:15:00                            256,796
+    2026-10-02 02:15:00                            256,672
+    2026-06-02 02:15:00                            247,538
+    2026-07-02 02:15:00                            240,917
+    2026-05-02 02:15:00                            234,760
+    2026-04-02 02:15:00                            233,853
+    2025-12-02 02:15:00                            220,811
+    2026-01-05 02:15:00                            220,811
+    2026-02-02 02:15:00                            212,315
+    2025-11-02 02:15:00                            211,854
+    2026-03-02 02:15:00                            209,168
+    2025-09-02 02:15:00                            203,609
+    2025-10-02 02:15:00                            198,930
+    2025-08-02 02:15:00                            184,916
+
+  values of export_date:
+    2026-01-02                                     321,352
+    2026-09-02                                     261,216
+    2026-08-02                                     256,796
+    2026-10-02                                     256,672
+    2026-06-02                                     247,538
+    2026-07-02                                     240,917
+    2026-05-02                                     234,760
+    2026-04-02                                     233,853
+    2025-12-02                                     220,811
+    2026-01-05                                     220,811
+    2026-02-02                                     212,315
+    2025-11-02                                     211,854
+    2026-03-02                                     209,168
+    2025-09-02                                     203,609
+    2025-10-02                                     198,930
+    2025-08-02                                     184,916
+
+  rows by month of order_ts (left) and where they were delivered (right):
+    2025-07     export 2025-08-02                  184,837
+    2025-08     export 2025-08-02                       79
+    2025-08     export 2025-09-02                  203,540
+    2025-09     export 2025-09-02                       69
+    2025-09     export 2025-10-02                  198,864
+    2025-10     export 2025-10-02                       66
+    2025-10     export 2025-11-02                  211,767
+    2025-11     export 2025-11-02                       87
+    2025-11     export 2025-12-02                  220,751
+    2025-11     export 2026-01-05                  220,751
+    2025-12     export 2025-12-02                       60
+    2025-12     export 2026-01-02                  321,282
+    2025-12     export 2026-01-05                       60
+    2026-01     export 2026-01-02                       70
+    2026-01     export 2026-02-02                  212,195
+    2026-02     export 2026-02-02                      120
+    2026-02     export 2026-03-02                  209,084
+    2026-03     export 2026-03-02                       84
+    2026-03     export 2026-04-02                  233,779
+    2026-04     export 2026-04-02                       74
+    2026-04     export 2026-05-02                  234,684
+    2026-05     export 2026-05-02                       76
+    2026-05     export 2026-06-02                  247,538
+    2026-06     export 2026-07-02                  240,917
+    2026-07     export 2026-08-02                  256,796
+    2026-08     export 2026-09-02                  261,216
+    2026-09     export 2026-10-02                  256,672
+
+== PRODUCTS
+  rows: 1,200
+  column           type                 nulls   distinct~  min                        max                        length
+  product_id       int                      0       1,181  10001                      11200                      
+  product_name     string                   0       1,276  Accra Threads Accessori... itel Smartphone W58        10-32
+  category         string                   0           4  Appliances                 Phones and Accessories     7-22
+  subcategory      string                   0          24  Accessories                Washing Machines           4-20
+  brand            string                   0          29  Accra Threads              itel                       2-14
+  list_price_ghs   decimal(12,2)            0         642  3.10                       9349.99                    
+  launched_on      date                     0         783  2022-04-16                 2026-05-21                 
+
+  values of category:
+    Phones and Accessories                             408
+    Fashion                                            288
+    Groceries                                          288
+    Appliances                                         216
+
+  values of subcategory:
+    Cases and Protectors                                68
+    Chargers and Cables                                 68
+    Earphones                                           68
+    Feature Phones                                      68
+    Power Banks                                         68
+    Smartphones                                         68
+    Accessories                                         48
+    Bags                                                48
+    Beverages                                           48
+    Canned Goods                                        48
+    Cooking Oil                                         48
+    Dairy                                               48
+    Dresses                                             48
+    Rice                                                48
+    Sandals                                             48
+    Shirts                                              48
+    Snacks                                              48
+    Sneakers                                            48
+    Blenders                                            31
+    Fans                                                31
+    Freezers                                            31
+    Kettles                                             31
+    Microwaves                                          31
+    Washing Machines                                    31
+    Irons                                               30
+
+  values of brand:
+    Infinix                                             71
+    Samsung                                             66
+    Nokia                                               63
+    Accra Threads                                       60
+    itel                                                58
+    Tecno                                               56
+    Osu Street                                          50
+    Ankara House                                        49
+    Oraimo                                              48
+    Ideal                                               47
+    Xiaomi                                              46
+    Kumasi Leather                                      45
+    Volta Denim                                         45
+    Royal Aroma                                         42
+    Kente Couture                                       39
+    Gino                                                38
+    Milo                                                37
+    Frytol                                              35
+    LG                                                  35
+    Binatone                                            34
+    Hisense                                             34
+    Polystar                                            33
+    Fanmilk                                             30
+    Midea                                               30
+    Voltic                                              30
+    Tasty Tom                                           29
+    Bruhm                                               25
+    Nasco                                               25
+
+== PROMOTIONS
+  rows: 74
+  column           type                 nulls   distinct~  min                        max                        length
+  promo_code       string                   0          75  BLACKFRI24                 FS2609C                    7-10
+  promo_name       string                   0           5  Black Friday               Flash sale: Phones and ... 12-34
+  category         string                   0           5  ALL                        Phones and Accessories     3-22
+  hero_product_id  int                      0          52  10008                      11191                      
+  discount_pct     int                      0           6  10                         40                         
+  starts_at_local  timestamp_ntz            0          71  2024-10-07 20:00:00        2026-09-20 12:00:00        
+  ends_at_local    timestamp_ntz            0          73  2024-10-07 22:00:00        2026-09-20 14:00:00        
+
+  values of promo_name:
+    Flash sale: Groceries                               23
+    Flash sale: Appliances                              18
+    Flash sale: Fashion                                 18
+    Flash sale: Phones and Accessories                  13
+    Black Friday                                         2
+
+  values of category:
+    Groceries                                           23
+    Appliances                                          18
+    Fashion                                             18
+    Phones and Accessories                              13
+    ALL                                                  2
+
+  values of discount_pct:
+    20                                                  15
+    15                                                  13
+    25                                                  13
+    40                                                  13
+    10                                                  11
+    30                                                   9
+
+== CORRECTIONS
+  rows: 1,891
+  column           type                 nulls   distinct~  min                        max                        length
+  order_id         string                   0       1,115  KK-2973013                 KK-97820888                10-11
+  line_no          int                      0           5  1                          5                          
+  correct_discount_ghs decimal(12,2)            0         214  6.50                       22769.50                   
+  reason           string                   0           2  customer complaint refund  promo discount not reco... 25-41
+  raised_on        date                     0           1  2026-09-18                 2026-09-18                 
+
+  values of line_no:
+    1                                                1,110
+    2                                                  591
+    3                                                  148
+    4                                                   36
+    5                                                    6
+
+  values of reason:
+    promo discount not recorded on app or...         1,886
+    customer complaint refund                            5
+
+  values of raised_on:
+    2026-09-18                                       1,891
