@@ -9,6 +9,7 @@ For one copy of the exports (dev or history) this check:
      from a folder name (year=, ingest_date=, ...) parsed;
   4. reads both CSVs with their explicit schemas in PERMISSIVE mode and
      confirms every data line became a row and no line failed to parse.
+All reads go through kloudkart.raw, the same functions the pipeline uses.
 It only reads the exports. It exits with status 1 if any check fails.
 Output is also saved to work/reports/check_raw_contract_<dataset>.txt.
 
@@ -20,9 +21,8 @@ import sys
 from pathlib import Path
 
 from pyspark.sql import functions as F
-from pyspark.sql.types import StringType, StructField, StructType
 
-from kloudkart import config, contracts, schemas
+from kloudkart import config, contracts, raw, schemas
 from kloudkart.reports import Report
 from kloudkart.session import get_spark
 
@@ -74,7 +74,7 @@ def check_parquet_group(spark, checks, base, name, schema, layout, group):
     checks.result(not misplaced, f"{name}: {len(files):,} file(s), all under '{layout}'"
                   + (f"; {len(misplaced)} are not, e.g. {misplaced[0]}" if misplaced else ""))
 
-    frame = spark.read.schema(schema).option("basePath", str(base)).parquet(*files)
+    frame = raw.read_files(spark, base, schema, files)
     folder_columns = [c for c in schema.fieldNames() if c in contracts.PARTITION_COLUMNS]
     totals = frame.agg(
         F.count(F.lit(1)).alias("rows"),
@@ -94,17 +94,8 @@ def check_csv(spark, checks, root, name, relative_path, schema, options):
     with open(path, encoding="utf-8") as handle:
         data_lines = sum(1 for _ in handle) - 1  # minus the header line
 
-    with_corrupt = StructType(schema.fields + [StructField(schemas.CORRUPT_RECORD, StringType())])
-    frame = (
-        spark.read.schema(with_corrupt)
-        .option("header", True)
-        .option("enforceSchema", False)  # header names must match the schema
-        .option("mode", "PERMISSIVE")
-        .option("columnNameOfCorruptRecord", schemas.CORRUPT_RECORD)
-        .options(**options)
-        .csv(str(path))
-        .cache()  # Spark needs the rows cached before filtering on the corrupt column
-    )
+    # Cached: Spark needs the rows cached before filtering on the corrupt column.
+    frame = raw.read_csv(spark, path, schema, options).cache()
     rows = frame.count()
     corrupt = frame.filter(F.col(schemas.CORRUPT_RECORD).isNotNull())
     corrupt_count = corrupt.count()

@@ -1,5 +1,5 @@
 # check_raw_contract on dataset 'history'
-# started 2026-12-15 10:57:52 UTC
+# started 2026-12-15 11:22:54 UTC
 # script and arguments: /home/jovyan/work/checks/check_raw_contract.py --dataset history
 # Spark 4.1.2
 
