@@ -12,7 +12,7 @@ Status is updated in the same commit as the work it describes. Deliverables with
 
 | Deliverable | File | Status |
 |---|---|---|
-| 1. Data diagnosis | data_findings.md | In progress: raw data profiled and checked against explicit schemas |
+| 1. Data diagnosis | data_findings.md | In progress: every lead tested on the full history ([work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt)); findings document not written yet |
 | 2. Pipeline: full rebuild | work/jobs/ | Not started |
 | 2. Pipeline: one month reprocessed on its own | work/jobs/ | Not started |
 | 2. Pipeline: promotion-performance table | work/jobs/ | Not started |
@@ -24,16 +24,17 @@ Status is updated in the same commit as the work it describes. Deliverables with
 | Recovery runbook | runbooks/recovery.md | Not started (written before the incident drills) |
 | Post-mortems | postmortems/ | None yet |
 | Versions and environment | [VERSIONS.md](VERSIONS.md) | Recorded for the lab machine and the containers |
-| Raw data checks and their output | [work/checks/](work/checks/), [work/reports/](work/reports/) | Done for the raw exports |
+| Raw data checks, profiles and diagnosis, with their output | [work/checks/](work/checks/), [work/jobs/](work/jobs/), [work/diagnosis/](work/diagnosis/), [work/reports/](work/reports/) | Done for the raw exports |
 
 ## Repository layout
 
 | Path | What it holds | Where it runs |
 |---|---|---|
 | `docker-compose.yml`, `spark-defaults.conf`, `generate_history.py`, `analyst_promo_report.py`, `.env.example`, `LAB_README.md` | The lab bundle, byte for byte as delivered (checksums in [VERSIONS.md](VERSIONS.md)) | Read by Docker |
-| `docker-compose.override.yml` | One addition to the bundle's compose file: lets scripts import the shared `kloudkart` package | Read by Docker automatically |
+| `docker-compose.override.yml` | One addition to the bundle's compose file: lets scripts import the shared `kloudkart` and `diagnosis` packages | Read by Docker automatically |
 | `work/` | All code, and the only repo folder the Spark container sees (mounted at `/home/jovyan/work`) | Inside the spark container |
-| `work/kloudkart/` | Shared code, each thing defined once: paths, schemas, the Spark session, the schema contract, report files | Imported by jobs and checks |
+| `work/kloudkart/` | Shared code, each thing defined once: paths, schemas, the Spark session, the schema contract, reading the raw exports, report files, and the facts the diagnosis proved (`findings.py`) | Imported by jobs, checks and the diagnosis |
+| `work/diagnosis/` | The investigation of the raw exports, one module per subject (events, orders, products, promotions, corrections, checks before cleaning); each lead is one exact test | Run by `work/jobs/run_diagnosis.py` |
 | `work/jobs/` | One script per job | Inside the container |
 | `work/checks/` | Checks that prove an assumption and exit with status 1 if it fails | Inside the container |
 | `work/reports/` | Saved output of checks and jobs, one file per job and dataset, each with a header saying when and how it ran | Written by the container |
@@ -78,6 +79,8 @@ Every command runs inside the container, so it is the same on Windows, macOS and
 | 1 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_imports.py` | The shared package and its schemas import under `spark-submit` | Screen only |
 | 2 | `docker compose exec spark python /home/jovyan/work/jobs/profile_schemas.py --dataset history` | Which schemas the raw Parquet files really have, read from their footers | [work/reports/profile_schemas_history.txt](work/reports/profile_schemas_history.txt) |
 | 3 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_raw_contract.py --dataset history` | Every raw file matches exactly one explicit schema, and Spark reads every raw row | [work/reports/check_raw_contract_history.txt](work/reports/check_raw_contract_history.txt) |
+| 4 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/profile_values.py --dataset history` | What the values in every raw source look like: missing values, ranges, every value of short lists, and the month each row happened against the folder it arrived in. This is where the diagnosis leads came from | [work/reports/profile_values_history.txt](work/reports/profile_values_history.txt) |
+| 5 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/run_diagnosis.py --dataset history` | Each diagnosis lead tested with an exact number: a problem confirmed, or shown not to be one. `--leads 1,7` runs only the leads named | [work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt) |
 
 Use `--dataset dev` instead of `--dataset history` while developing. Only reports from the full history are committed.
 

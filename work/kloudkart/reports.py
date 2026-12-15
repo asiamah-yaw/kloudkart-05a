@@ -6,6 +6,9 @@ ran, on which dataset, and with which script and arguments. Lines are written
 as they happen, so a run that stops part way still leaves its output up to
 that point. The file for a job and dataset is overwritten on each run; Git
 keeps the earlier versions.
+
+table() and number() print results in aligned columns through a Report, so
+every job lays out its results the same way.
 """
 import sys
 from datetime import datetime, timezone
@@ -39,3 +42,29 @@ class Report:
     def __exit__(self, *exc_info):
         self._file.close()
         print(f"\nReport saved to {self.path}")
+
+
+def fmt(value):
+    """Text for one value in a table: null for a missing value."""
+    return "null" if value is None else str(value)
+
+
+def table(report, frame, limit=None):
+    """Print a small result as an aligned table. It is collected, so keep it small."""
+    rows = (frame.limit(limit) if limit else frame).collect()
+    columns = frame.columns
+    widths = [max([len(c)] + [len(fmt(row[c])) for row in rows]) for c in columns]
+    report.line("    " + "  ".join(c.ljust(w) for c, w in zip(columns, widths)))
+    for row in rows:
+        cells = []
+        for c, w in zip(columns, widths):
+            text = fmt(row[c])
+            cells.append(text.rjust(w) if isinstance(row[c], (int, float)) else text.ljust(w))
+        report.line("    " + "  ".join(cells))
+    if not rows:
+        report.line("    (no rows)")
+
+
+def number(report, label, value):
+    """Print one labelled count, right-aligned with thousands separators."""
+    report.line(f"  {label:<64} {value:>14,}")
