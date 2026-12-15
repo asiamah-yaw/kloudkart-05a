@@ -2,6 +2,8 @@
 
 Stages, in order (built and tested one at a time):
   1. reference: products and promotions, copied with their explicit schemas
+  2. events: both storefronts' clickstream in one vocabulary, inside the two
+     years, one row per event_id (kloudkart/clean_events.py)
 
 Every raw row is accounted for: the run stops unless, for every source, raw
 rows = curated rows + rejected rows. Counts go to ops.reconciliation; the run
@@ -17,7 +19,7 @@ import time
 
 from pyspark.sql import functions as F
 
-from kloudkart import config, raw, schemas, tables as tbl
+from kloudkart import clean_events, config, raw, rejects, schemas, tables as tbl
 from kloudkart.reports import Report, number
 from kloudkart.runlog import Run, ensure_tables
 from kloudkart.session import get_spark
@@ -43,8 +45,26 @@ def build_reference(report, spark, root, tables, run):
         number(report, f"{source}: raw rows, all written to {table}", written)
 
 
+def build_events(report, spark, root, tables, run):
+    """Both storefronts' events cleaned into one table; the rows that leave go to the rejected table."""
+    clicks = raw.read_clickstream(spark, root)
+    old, new = clicks["CLICKSTREAM_OLD"], clicks["CLICKSTREAM_NEW"]
+    run.count(clean_events.SOURCE, "raw", old.count() + new.count())
+    curated, rejected = clean_events.clean(old, new, run.run_id)
+    tbl.replace_table(spark, curated, tables.events, tbl.PARTITIONS["events"])
+    rejects.replace_source(rejected, tables.rejected, clean_events.SOURCE)
+    run.count(clean_events.SOURCE, "curated", spark.table(tables.events).count())
+    for reason, rows in sorted(rejects.counts_by_reason(spark, tables.rejected, clean_events.SOURCE).items()):
+        run.count(clean_events.SOURCE, "rejected", rows, reason)
+    read, written, left = run.check(clean_events.SOURCE)
+    number(report, "events: raw rows read (both storefronts)", read)
+    number(report, f"events: curated rows written to {tables.events}", written)
+    number(report, f"events: rows rejected to {tables.rejected}", left)
+
+
 STAGES = [
     ("reference", build_reference),
+    ("events", build_events),
 ]
 
 
@@ -58,6 +78,7 @@ def main():
     tables = tbl.for_dataset(args.dataset)
     tbl.ensure_namespaces(spark, tables)
     ensure_tables(spark, tables)
+    rejects.ensure_table(spark, tables)
     run = Run(spark, tables, "rebuild_all", args.dataset, " ".join(sys.argv[1:]))
 
     with Report("rebuild_all", args.dataset, spark.version) as report:

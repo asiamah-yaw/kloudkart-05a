@@ -14,6 +14,7 @@ WINDOW_END = "2026-10-01 00:00:00"
 # DR-21: one vocabulary. Old storefront event names mapped to the new
 # storefront's; names not listed are the same in both. Money in cedis.
 EVENT_TYPE_NAMES = {"page_view": "view", "cart_add": "add_to_cart"}
+EVENT_TYPES = ("view", "search", "add_to_cart", "wishlist", "purchase")
 PESEWAS_PER_CEDI = 100
 
 # DR-22: the new storefront records a shopper who is not logged in as
