@@ -1,0 +1,242 @@
+"""Smoke test: every Iceberg operation the pipeline uses, tried on throwaway tables in about a minute.
+
+Run it before any real rebuild. If Spark or Iceberg refuses one of these
+operations, this finds out in seconds instead of minutes into a rebuild.
+
+What it tries (each with the same call the pipeline makes):
+  1. create a partitioned table in one commit, replace it, and keep its
+     history (tables.replace_table, DR-29)
+  2. replace one source's rejected rows, leaving other sources alone
+     (rejects.ensure_table, rejects.replace_source, DR-28)
+  3. MERGE corrections whose source was read from the same table, as their
+     own commit (corrections.prepare, localCheckpoint, corrections.apply, DR-31)
+  4. find the newest snapshot and its parent (tables.latest_snapshot)
+  5. read the table as it was before the MERGE (VERSION AS OF)
+
+Safety:
+  - It writes only in its own namespace, lake.smoke_test, and refuses to run
+    if that name is one of the dev or history namespaces.
+  - It only reads the dev and history tables: their newest snapshot ids are
+    noted before and after, and the test fails if any changed.
+  - It drops its tables with PURGE and its namespace at the end, even after a
+    failure, then checks the catalog and the warehouse folder are both clean.
+
+Each step prints PASS, FAIL, ERROR (it crashed; the other steps still run) or
+SKIP (a step it needs did not pass). Exit code 1 unless every step passes.
+
+Run:
+    docker compose exec spark spark-submit /home/jovyan/work/tools/smoke_test.py
+Output is also saved to work/reports/smoke_test_lab.txt.
+"""
+import sys
+import traceback
+from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
+
+from pyspark.sql import functions as F
+from pyspark.sql.types import IntegerType, StringType, StructField, StructType, TimestampType
+
+from kloudkart import config, corrections, rejects, schemas, tables as tbl
+from kloudkart.reports import Report
+from kloudkart.session import get_spark
+
+NAMESPACE = f"{tbl.CATALOG}.smoke_test"
+SMOKE = tbl.Tables(NAMESPACE, NAMESPACE)
+REAL = [tbl.for_dataset(dataset) for dataset in sorted(config.DATASETS)]
+WATCHED = ("events", "order_lines", "products", "promotions", "rejected", "run_log", "reconciliation")
+
+LINES = StructType([
+    StructField("order_id", StringType()),
+    StructField("line_no", IntegerType()),
+    StructField("order_ts", TimestampType()),
+    StructField("discount_ghs", schemas.MONEY),
+])
+LINE_ROWS = [
+    ("O1", 1, datetime(2025, 1, 5, 10, 0), Decimal("1.00")),
+    ("O1", 2, datetime(2025, 1, 5, 10, 0), Decimal("2.00")),
+    ("O2", 1, datetime(2025, 2, 10, 9, 30), Decimal("3.00")),
+]
+# One correction that applies, the same one again (duplicate_correction),
+# and one for a line that does not exist (correction_order_not_found).
+CORRECTION_ROWS = [
+    ("O1", 1, Decimal("0.50"), "smoke", date(2025, 3, 1)),
+    ("O1", 1, Decimal("0.50"), "smoke", date(2025, 3, 1)),
+    ("O9", 1, Decimal("9.99"), "smoke", date(2025, 3, 1)),
+]
+
+
+def guard():
+    """Stop before touching anything if the smoke namespace is ever a real one."""
+    real_namespaces = {name for tables in REAL for name in (tables.curated, tables.ops)}
+    if NAMESPACE in real_namespaces:
+        raise SystemExit(f"Refusing to run: {NAMESPACE} is a dev or history namespace.")
+
+
+def fingerprint(spark):
+    """{table: newest snapshot id} for every dev and history table, read only; "absent" if none yet."""
+    marks = {}
+    for tables in REAL:
+        for name in WATCHED:
+            table = getattr(tables, name)
+            try:
+                marks[table] = tbl.latest_snapshot(spark, table)[0]
+            except Exception:
+                marks[table] = "absent"
+    return marks
+
+
+def warehouse_folder(spark):
+    """The smoke namespace's folder inside the Iceberg warehouse."""
+    warehouse = spark.conf.get(f"spark.sql.catalog.{tbl.CATALOG}.warehouse").removeprefix("file:")
+    return Path(warehouse) / NAMESPACE.split(".", 1)[1]
+
+
+def clean_up(spark):
+    """Drop the smoke tables with their files, then the namespace. Safe when nothing is there."""
+    for table in (SMOKE.order_lines, SMOKE.rejected):
+        spark.sql(f"DROP TABLE IF EXISTS {table} PURGE")
+    spark.sql(f"DROP NAMESPACE IF EXISTS {NAMESPACE}")
+
+
+def step_setup(spark, state):
+    """Start clean (a stopped earlier run may have left tables), then create the namespace."""
+    clean_up(spark)
+    spark.sql(f"CREATE NAMESPACE {NAMESPACE}")
+    return True, f"{NAMESPACE} created empty"
+
+
+def step_create(spark, state):
+    lines = spark.createDataFrame(LINE_ROWS, LINES)
+    tbl.replace_table(spark, lines, SMOKE.order_lines, tbl.PARTITIONS["order_lines"])
+    tbl.replace_table(spark, lines, SMOKE.order_lines, tbl.PARTITIONS["order_lines"])
+    rows = spark.table(SMOKE.order_lines).count()
+    snapshots = spark.sql(f"SELECT COUNT(*) AS n FROM {SMOKE.order_lines}.snapshots").first()["n"]
+    return rows == 3 and snapshots == 2, (
+        f"{rows} rows (expected 3); {snapshots} snapshots after create then replace (expected 2)")
+
+
+def step_rejected(spark, state):
+    def row(source):
+        return (source, "duplicate_event", "key", "smoke", "smoke.csv", "{}")
+
+    rejects.ensure_table(spark, SMOKE)
+    spark.createDataFrame([row("a"), row("a"), row("b")], rejects.REJECTED_DDL).writeTo(SMOKE.rejected).append()
+    rejects.replace_source(spark.createDataFrame([row("a")], rejects.REJECTED_DDL), SMOKE.rejected, "a")
+    counts = {r["source"]: r["count"] for r in spark.table(SMOKE.rejected).groupBy("source").count().collect()}
+    return counts == {"a": 1, "b": 1}, f"rows per source after replacing 'a': {counts} (expected a: 1, b: 1)"
+
+
+def step_merge(spark, state):
+    raw_corrections = spark.createDataFrame(CORRECTION_ROWS, schemas.CORRECTIONS)
+    applicable, rejected = corrections.prepare(raw_corrections, spark.table(SMOKE.order_lines), "smoke")
+    # The same two lines as rebuild_all.apply_corrections: compute before the MERGE.
+    applicable = applicable.localCheckpoint()
+    rejected = rejected.localCheckpoint()
+    state["before"] = tbl.latest_snapshot(spark, SMOKE.order_lines)[0]
+    corrections.apply(spark, applicable, SMOKE.order_lines)
+    state["after"] = tbl.latest_snapshot(spark, SMOKE.order_lines)[0]
+    rejects.replace_source(rejected, SMOKE.rejected, corrections.SOURCE)
+    discounts = {(r["order_id"], r["line_no"]): r["discount_ghs"]
+                 for r in spark.table(SMOKE.order_lines).collect()}
+    reasons = {r["reason"]: r["count"] for r in spark.table(SMOKE.rejected)
+               .filter(F.col("source") == corrections.SOURCE).groupBy("reason").count().collect()}
+    expected_discounts = {("O1", 1): Decimal("0.50"), ("O1", 2): Decimal("2.00"), ("O2", 1): Decimal("3.00")}
+    expected_reasons = {"duplicate_correction": 1, "correction_order_not_found": 1}
+    new_commit = state["after"] != state["before"]
+    shown = ", ".join(f"{o}/{n}={d}" for (o, n), d in sorted(discounts.items()))
+    return (discounts == expected_discounts and reasons == expected_reasons and new_commit), (
+        f"discounts {shown} (expected O1/1=0.50, others unchanged); rejected {reasons}; "
+        f"MERGE made its own commit: {new_commit}")
+
+
+def step_snapshots(spark, state):
+    newest, parent = tbl.latest_snapshot(spark, SMOKE.order_lines)
+    return newest == state["after"] and parent == state["before"], (
+        f"newest {newest} (the MERGE: {state['after']}); parent {parent} (before it: {state['before']})")
+
+
+def step_time_travel(spark, state):
+    where = "order_id = 'O1' AND line_no = 1"
+    then = spark.sql(f"SELECT discount_ghs FROM {SMOKE.order_lines} VERSION AS OF {state['before']} "
+                     f"WHERE {where}").first()["discount_ghs"]
+    now = spark.table(SMOKE.order_lines).filter(where).first()["discount_ghs"]
+    return then == Decimal("1.00") and now == Decimal("0.50"), (
+        f"O1/1 discount before the MERGE {then} (expected 1.00), now {now} (expected 0.50)")
+
+
+def step_cleanup(spark, state):
+    clean_up(spark)
+    namespaces = sorted(r[0] for r in spark.sql(f"SHOW NAMESPACES IN {tbl.CATALOG}").collect())
+    folder = warehouse_folder(spark)
+    gone = NAMESPACE.split(".", 1)[1] not in namespaces and not folder.exists()
+    return gone, f"namespaces left in {tbl.CATALOG}: {', '.join(namespaces) or 'none'}; {folder} exists: {folder.exists()}"
+
+
+def step_untouched(spark, state):
+    after = fingerprint(spark)
+    changed = [table for table in after if after[table] != state["watched"][table]]
+    present = sum(mark != "absent" for mark in after.values())
+    return not changed, f"{present} of {len(after)} dev and history tables present; changed: {', '.join(changed) or 'none'}"
+
+
+STEPS = [
+    ("setup", "0. start clean and create the smoke namespace", [], step_setup),
+    ("create", "1. create a month-partitioned table, replace it, keep its history", ["setup"], step_create),
+    ("rejected", "2. replace one source's rejected rows only", ["setup"], step_rejected),
+    ("merge", "3. MERGE corrections read from the same table, as their own commit", ["create", "rejected"], step_merge),
+    ("snapshots", "4. newest snapshot and its parent", ["merge"], step_snapshots),
+    ("time_travel", "5. read the table as it was before the MERGE (VERSION AS OF)", ["merge"], step_time_travel),
+]
+FINAL_STEPS = [
+    ("cleanup", "6. smoke tables, files and namespace removed", [], step_cleanup),
+    ("untouched", "7. dev and history tables unchanged", [], step_untouched),
+]
+
+
+def short(error):
+    """The first useful lines of an error, for the report; the full traceback goes to the screen."""
+    lines = [line.strip() for line in str(error).splitlines() if line.strip()]
+    lines = [line for line in lines if not line.startswith("An error occurred while calling")]
+    return f"{type(error).__name__}: {' | '.join(lines[:2])[:400]}"
+
+
+def run_step(report, results, step, spark, state):
+    key, text, needs, action = step
+    blocked = [need for need in needs if results.get(need) != "PASS"]
+    if blocked:
+        result, detail = "SKIP", f"needs step(s) that did not pass: {', '.join(blocked)}"
+    else:
+        try:
+            ok, detail = action(spark, state)
+            result = "PASS" if ok else "FAIL"
+        except Exception as error:
+            traceback.print_exc()
+            result, detail = "ERROR", short(error)
+    results[key] = result
+    report.line(f"  {result:<6} {text}")
+    report.line(f"         {detail}")
+
+
+def main():
+    guard()
+    spark = get_spark("smoke_test")
+    results, state = {}, {}
+    with Report("smoke_test", "lab", spark.version) as report:
+        report.line(f"Iceberg operations tried on throwaway tables in {NAMESPACE}, dropped at the end")
+        state["watched"] = fingerprint(spark)
+        report.line(f"Dev and history tables watched, read only: {len(state['watched'])}\n")
+        try:
+            for step in STEPS:
+                run_step(report, results, step, spark, state)
+        finally:
+            for step in FINAL_STEPS:
+                run_step(report, results, step, spark, state)
+        failed = [key for key, result in results.items() if result != "PASS"]
+        report.line(f"\n{'All smoke steps passed: safe to run the rebuild' if not failed else f'{len(failed)} step(s) did not pass: ' + ', '.join(failed)}")
+    spark.stop()
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()
