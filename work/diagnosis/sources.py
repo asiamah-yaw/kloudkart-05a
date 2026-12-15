@@ -8,13 +8,7 @@ in that module.
 from pyspark.sql import functions as F
 
 from kloudkart import raw, schemas
-
-# The period the diagnosis looks at: the order exports cover 2024-10-01 to
-# 2026-09-30 (E-030), so that is taken as the two years Nana asked about.
-# Start is inclusive, end exclusive. This is an investigation parameter: the
-# window the cleaning pipeline keeps is a decision still to be recorded.
-WINDOW_START = "2024-10-01 00:00:00"
-WINDOW_END = "2026-10-01 00:00:00"
+from kloudkart.rules import WINDOW_END, WINDOW_START  # DR-23: the same window the pipeline keeps
 
 # How timestamps are printed in reports.
 TIME_FORMAT = "yyyy-MM-dd HH:mm:ss"
