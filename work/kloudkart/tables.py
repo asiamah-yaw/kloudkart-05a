@@ -79,3 +79,16 @@ def replace_table(spark, frame, table, partition=None):
     partitioned = f" PARTITIONED BY ({partition})" if partition else ""
     spark.sql(f"CREATE OR REPLACE TABLE {table} USING iceberg{partitioned} AS SELECT * FROM {view}")
     spark.catalog.dropTempView(view)
+
+
+def latest_snapshot(spark, table):
+    """(snapshot_id, parent_id) of the table's newest commit.
+
+    Every write to an Iceberg table makes a new snapshot that points back to
+    the one before it (its parent). After the corrections MERGE, the newest
+    snapshot is "after" and its parent is "before", which is what an auditor
+    asks for (DR-31).
+    """
+    row = spark.sql(f"SELECT snapshot_id, parent_id FROM {table}.snapshots "
+                    f"ORDER BY committed_at DESC LIMIT 1").first()
+    return row["snapshot_id"], row["parent_id"]

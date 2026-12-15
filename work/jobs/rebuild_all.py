@@ -7,10 +7,14 @@ Stages, in order (built and tested one at a time):
   3. order lines: both export versions in one layout, newest export of each
      line, app order times corrected from their purchase events, settled and
      bulk-account flags (kloudkart/clean_orders.py); needs stage 2's events
+  4. corrections: Finance's list applied to the order lines as its own commit,
+     so the snapshot before it shows the discounts as recorded
+     (kloudkart/corrections.py); needs stage 3's order lines
 
 Every raw row is accounted for: the run stops unless, for every source, raw
-rows = curated rows + rejected rows. Counts go to ops.reconciliation; the run
-is logged in ops.run_log ("started", then "succeeded" or "failed").
+rows = curated (or applied) rows + rejected rows. Counts go to
+ops.reconciliation; the run is logged in ops.run_log ("started", then
+"succeeded" or "failed").
 
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/jobs/rebuild_all.py --dataset dev
@@ -22,7 +26,7 @@ import time
 
 from pyspark.sql import functions as F
 
-from kloudkart import clean_events, clean_orders, config, raw, rejects, schemas, tables as tbl
+from kloudkart import clean_events, clean_orders, config, corrections, raw, rejects, schemas, tables as tbl
 from kloudkart.reports import Report, number
 from kloudkart.runlog import Run, ensure_tables
 from kloudkart.session import get_spark
@@ -34,15 +38,19 @@ def record_rejected(spark, tables, run, source):
         run.count(source, "rejected", rows, reason)
 
 
+def read_csv_strictly(frame, name):
+    """Stop if any line of a CSV did not fit its schema; otherwise return it without the corrupt column."""
+    corrupt = frame.filter(F.col(schemas.CORRUPT_RECORD).isNotNull()).count()
+    if corrupt:
+        raise ValueError(f"{name} has {corrupt} line(s) that do not fit its schema; "
+                         "the export must be fixed before rebuilding.")
+    return frame.drop(schemas.CORRUPT_RECORD)
+
+
 def build_reference(report, spark, root, tables, run):
     """Products and promotions: copied as read, after checking every CSV line fits its schema."""
     products = raw.read_products(spark, root)
-    promotions = raw.read_promotions(spark, root).cache()
-    corrupt = promotions.filter(F.col(schemas.CORRUPT_RECORD).isNotNull()).count()
-    if corrupt:
-        raise ValueError(f"promotions.csv has {corrupt} line(s) that do not fit its schema; "
-                         "the export must be fixed before rebuilding.")
-    promotions = promotions.drop(schemas.CORRUPT_RECORD)
+    promotions = read_csv_strictly(raw.read_promotions(spark, root).cache(), "promotions.csv")
     for source, frame, table in (("products", products, tables.products),
                                  ("promotions", promotions, tables.promotions)):
         read = frame.count()
@@ -95,10 +103,47 @@ def build_order_lines(report, spark, root, tables, run):
     number(report, "order lines: bulk account (DR-25)", flags["bulk"] or 0)
 
 
+def apply_corrections(report, spark, root, tables, run):
+    """Finance's corrections merged into the order lines as a second commit; before and after recorded."""
+    raw_corrections = read_csv_strictly(raw.read_corrections(spark, root).cache(), corrections.SOURCE_FILE)
+    run.count(corrections.SOURCE, "raw", raw_corrections.count())
+    applicable, rejected = corrections.prepare(raw_corrections, spark.table(tables.order_lines), run.run_id)
+    # Both still read order_lines lazily. Compute them now, so the MERGE below
+    # does not read the table it is writing (Spark 4.1 cannot plan that).
+    applicable = applicable.localCheckpoint()
+    rejected = rejected.localCheckpoint()
+    to_apply = applicable.count()
+    total_discount = F.sum("discount_ghs").alias("discount")
+    before_snapshot, _ = tbl.latest_snapshot(spark, tables.order_lines)
+    discount_before = spark.table(tables.order_lines).agg(total_discount).first()["discount"]
+    corrections.apply(spark, applicable, tables.order_lines)
+    after_snapshot, _ = tbl.latest_snapshot(spark, tables.order_lines)
+    rejects.replace_source(rejected, tables.rejected, corrections.SOURCE)
+    lines = spark.table(tables.order_lines)
+    applied = (lines.join(applicable, corrections.KEY)
+               .filter(F.col("discount_ghs") == F.col("correct_discount_ghs")).count())
+    if applied != to_apply:
+        raise ValueError(f"{to_apply:,} corrections were to be applied but {applied:,} lines carry them.")
+    discount_after = lines.agg(total_discount).first()["discount"]
+    run.count(corrections.SOURCE, "curated", applied)
+    record_rejected(spark, tables, run, corrections.SOURCE)
+    read, done, left = run.check(corrections.SOURCE)
+    number(report, "corrections: rows in Finance's list", read)
+    number(report, "corrections: applied, one per order line (DR-26)", done)
+    number(report, f"corrections: rows rejected to {tables.rejected}", left)
+    report.line(f"  order_lines snapshot before corrections: {before_snapshot}")
+    report.line(f"  order_lines snapshot after corrections:  {after_snapshot}")
+    report.line(f"  total discount before: {discount_before} GHS; after: {discount_after} GHS; "
+                f"added by the corrections: {discount_after - discount_before} GHS")
+    report.line(f"  before, for an auditor: SELECT SUM(discount_ghs) FROM {tables.order_lines} "
+                f"VERSION AS OF {before_snapshot}")
+
+
 STAGES = [
     ("reference", build_reference),
     ("events", build_events),
     ("order lines", build_order_lines),
+    ("corrections", apply_corrections),
 ]
 
 
@@ -125,7 +170,7 @@ def main():
                 stage_started = time.monotonic()
                 stage(report, spark, root, tables, run)
                 report.line(f"  ({name} took {time.monotonic() - stage_started:.0f} s)")
-            report.line("\n== Reconciliation (raw = curated + rejected, checked per source)")
+            report.line("\n== Reconciliation (raw = curated or applied + rejected, checked per source)")
             run.report(report)
             run.write_reconciliation()
             run.succeed()

@@ -8,7 +8,8 @@ that point. The file for a job and dataset is overwritten on each run; Git
 keeps the earlier versions.
 
 table() and number() print results in aligned columns through a Report, so
-every job lays out its results the same way.
+every job lays out its results the same way. error_summary() shortens an
+error to one report line.
 """
 import sys
 from datetime import datetime, timezone
@@ -68,3 +69,15 @@ def table(report, frame, limit=None):
 def number(report, label, value):
     """Print one labelled count, right-aligned with thousands separators."""
     report.line(f"  {label:<64} {value:>14,}")
+
+
+def error_summary(error):
+    """The first useful lines of an error, short enough for one report line.
+
+    Spark errors start with a Java wrapper line ("An error occurred while
+    calling ..."), which says nothing useful, so it is skipped. The full
+    traceback still goes to the screen.
+    """
+    lines = [line.strip() for line in str(error).splitlines() if line.strip()]
+    lines = [line for line in lines if not line.startswith("An error occurred while calling")]
+    return f"{type(error).__name__}: {' | '.join(lines[:2])[:400]}"
