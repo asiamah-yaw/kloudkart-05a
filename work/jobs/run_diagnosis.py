@@ -10,14 +10,15 @@ Run:
 A full run saves work/reports/diagnosis_<dataset>.txt; a run of some leads
 saves work/reports/diagnosis_only_<numbers>_<dataset>.txt.
 
-Until 2026-12-15 the same leads ran from work/jobs/test_leads.py (git tag
+Until 2026-12-15 leads 1-24 ran from work/jobs/test_leads.py (git tag
 pre-diagnosis-refactor); evidence E-028, E-029 and E-031 came from that file.
+Lead 25 was added after the split (diagnosis/cross_check.py).
 Lead 4 (renamed event types) is fully shown by jobs/profile_values.py.
 """
 import argparse
 import time
 
-from diagnosis import corrections, events, orders, pre_cleaning_checks, products, promotions
+from diagnosis import corrections, cross_check, events, orders, pre_cleaning_checks, products, promotions
 from diagnosis.sources import Sources
 from kloudkart import config
 from kloudkart.reports import Report
@@ -47,6 +48,7 @@ LEADS = {
     22: promotions.lead_22_promo_lines_without_discount,
     23: orders.lead_23_large_quantities,
     24: pre_cleaning_checks.lead_24_rule_checks,
+    25: cross_check.lead_25_cross_check_gaps,
 }
 
 

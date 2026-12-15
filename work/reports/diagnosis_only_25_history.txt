@@ -1,0 +1,92 @@
+# diagnosis_only_25 on dataset 'history'
+# started 2026-12-15 16:26:13 UTC
+# script and arguments: /home/jovyan/work/jobs/run_diagnosis.py --dataset history --leads 25
+# Spark 4.1.2
+
+Lead tests on /home/jovyan/data/history
+
+== Lead 25: Cross-check gaps, proved from the data: pending statuses, files, duplicate days, busy products, buying sessions, window edges.
+  a. Pending status by days from the order to its export (the re-sent copy left out):
+    days_before_export  lines    pending  pending_pct
+    1                      1100      791        71.91
+    2                    159233   111240        69.86
+    3                    174903   122201        69.87
+    4                    174206   121923        69.99
+    5                    168154   117803        70.06
+    6                    159705   111146        69.59
+    7                    156710        0          0.0
+    8                    166083        0          0.0
+    9                    164908        0          0.0
+    10                   169753        0          0.0
+    11+                 3594724        0          0.0
+  status mix of lines exported 11+ days after the order:
+    status     count    pct  
+    delivered  3253460  90.51
+    cancelled   215605    6.0
+    returned    125659    3.5
+  pending lines in the refreshed copy (export 2026-01-05)                       0
+  pending lines in the regular exports                                    585,104
+  their net value: 733492540.04 GHS
+
+  b. Clickstream files by name type:
+  CLICKSTREAM_OLD:
+    kind   folders  files  rows      min_rows  avg_rows  max_rows  first_folder        last_folder       
+    part-       11     30  35338244        10   1177941   1768825  year=2024/month=09  year=2025/month=07
+  CLICKSTREAM_NEW:
+    kind    folders  files  rows      min_rows  avg_rows  max_rows  first_folder  last_folder
+    mb-          93   8843  12578600         1      1422      2391  2025-07-13    2025-10-13 
+    part-       355    355  59577049       623    167823    364131  2025-10-14    2026-10-03 
+    resend        1      1    429495    429495    429495    429495  2026-02-16    2026-02-16 
+
+  c. Rows sharing an event_id in CLICKSTREAM_NEW, by day of event_ts:
+    event_day   count 
+    2026-02-09     248
+    2026-02-10  283222
+    2026-02-11  284580
+    2026-02-12  290360
+    2026-02-13     580
+  the same rows by folder and file-name type:
+    ingest_date  kind    rows    files
+    2026-02-09   part-       10      1
+    2026-02-10   part-   123860      1
+    2026-02-11   part-   139641      1
+    2026-02-12   part-   143832      1
+    2026-02-13   part-    18996      1
+    2026-02-14   part-     2622      1
+    2026-02-15   part-      534      1
+    2026-02-16   resend  429495      1
+
+  d. Busiest products:
+  events with a product (both systems): 101,172,063
+    product_id  count     product_name                    category                pct  
+         10846  14550215  Ankara House Accessorie N231    Fashion                 14.38
+         10043  11689872  Samsung Smartphone Q52          Phones and Accessories  11.55
+         10271   4685050  Tecno Smartphone K280           Phones and Accessories   4.63
+         10106   3342739  Oraimo Chargers and Cable B115  Phones and Accessories    3.3
+         10515   2878284  Bruhm Fan C116                  Appliances               2.84
+  order lines (each once): 5,089,479
+    product_id  count   product_name                    category                pct  
+         10846  734770  Ankara House Accessorie N231    Fashion                 14.44
+         10043  587433  Samsung Smartphone Q52          Phones and Accessories  11.54
+         10271  234557  Tecno Smartphone K280           Phones and Accessories   4.61
+         10106  168214  Oraimo Chargers and Cable B115  Phones and Accessories   3.31
+         10515  146822  Bruhm Fan C116                  Appliances               2.88
+
+  e. Sessions with at least one purchase: everyone else against customer 100001:
+  CLICKSTREAM_OLD:
+    bulk  sessions  views    searches  purchases  views_per_purchase  searches_per_purchase
+       0    946983  4317804         0    1660796                 2.6                    0.0
+       1      3895    30274         0      11693                2.59                    0.0
+  CLICKSTREAM_NEW:
+    bulk  sessions  views    searches  purchases  views_per_purchase  searches_per_purchase
+       0   1935378  8882179         0    3413338                 2.6                    0.0
+       1      7954    62410         0      24063                2.59                    0.0
+
+  f. Sessions with events outside the two-year window:
+  CLICKSTREAM_OLD (before the start):
+    continues_inside  has_purchase  count
+                   1             1     25
+  CLICKSTREAM_NEW (after the end):
+    started_inside  has_purchase  count
+                 1             0     44
+  (lead 25 took 326 s)

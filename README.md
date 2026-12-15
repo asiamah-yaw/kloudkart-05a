@@ -12,7 +12,7 @@ Status is updated in the same commit as the work it describes. Deliverables with
 
 | Deliverable | File | Status |
 |---|---|---|
-| 1. Data diagnosis | data_findings.md | In progress: every lead tested on the full history ([work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt)); findings document not written yet |
+| 1. Data diagnosis | data_findings.md | In progress: every lead tested on the full history ([work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt) for leads 1 to 24, [work/reports/diagnosis_only_25_history.txt](work/reports/diagnosis_only_25_history.txt) for lead 25); findings document not written yet |
 | 2. Pipeline: full rebuild | work/jobs/ | Not started |
 | 2. Pipeline: one month reprocessed on its own | work/jobs/ | Not started |
 | 2. Pipeline: promotion-performance table | work/jobs/ | Not started |
@@ -80,7 +80,7 @@ Every command runs inside the container, so it is the same on Windows, macOS and
 | 2 | `docker compose exec spark python /home/jovyan/work/jobs/profile_schemas.py --dataset history` | Which schemas the raw Parquet files really have, read from their footers | [work/reports/profile_schemas_history.txt](work/reports/profile_schemas_history.txt) |
 | 3 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_raw_contract.py --dataset history` | Every raw file matches exactly one explicit schema, and Spark reads every raw row | [work/reports/check_raw_contract_history.txt](work/reports/check_raw_contract_history.txt) |
 | 4 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/profile_values.py --dataset history` | What the values in every raw source look like: missing values, ranges, every value of short lists, and the month each row happened against the folder it arrived in. This is where the diagnosis leads came from | [work/reports/profile_values_history.txt](work/reports/profile_values_history.txt) |
-| 5 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/run_diagnosis.py --dataset history` | Each diagnosis lead tested with an exact number: a problem confirmed, or shown not to be one. `--leads 1,7` runs only the leads named | [work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt) |
+| 5 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/run_diagnosis.py --dataset history` | Each diagnosis lead tested with an exact number: a problem confirmed, or shown not to be one. `--leads 1,7` runs only the leads named | [work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt) (leads 1 to 24); lead 25 with `--leads 25`: [work/reports/diagnosis_only_25_history.txt](work/reports/diagnosis_only_25_history.txt) |
 
 Use `--dataset dev` instead of `--dataset history` while developing. Only reports from the full history are committed.
 
