@@ -32,3 +32,8 @@ def dataset_root(name: str) -> Path:
     if not root.is_dir():
         raise FileNotFoundError(f"{root} does not exist. Generate it first (see LAB_README.md, section 3).")
     return root
+
+# Spark session time zone. Ghana keeps UTC+0 all year with no daylight
+# saving, so local Accra time and UTC are the same clock. Fixing it here means
+# timestamps convert and display the same on every machine.
+SESSION_TIME_ZONE = "UTC"
