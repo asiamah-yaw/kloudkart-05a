@@ -1,0 +1,100 @@
+# test_leads_only_24 on dataset 'history'
+# started 2026-12-15 15:08:06 UTC
+# script and arguments: /home/jovyan/work/jobs/test_leads.py --dataset history --leads 24
+# Spark 4.1.2
+
+Lead tests on /home/jovyan/data/history
+
+== Lead 24: Before the cleaning rules: app shift dates and coverage, direction, the bulk customer, correction amounts.
+  A. When the one-hour shift starts and ends (order_ts as stamped):
+  first one-hour order: 2025-03-01 01:02:25
+  last one-hour order:  2026-05-01 00:58:50
+  last on-time app order before it:  2025-02-28 23:55:28
+  first on-time app order after it:  2026-05-01 01:01:00
+  app purchase events in the period                                     1,283,000
+  of them one hour                                                      1,282,958
+  of them on time                                                              42
+  one-hour purchase events not on the app                                       0
+
+  B. Shifted promo lines with order_ts moved back one hour:
+    version  where          after_moving   count
+    V1       after end      inside window   8619
+    V1       inside window  inside window   8597
+    V2       after end      inside window  30570
+    V2       inside window  inside window  42569
+  every shifted order line, moved back one hour: does its day or month change?
+    version  lines   day_changes  month_changes
+    V1       314780         8553            315
+    V2       959399        25867            785
+
+  C. The customer with the quantity 51+ lines:
+  customer_num: 100001
+  all statuses, each line counted once:
+    bulk_customer  lines    orders   lines_51_plus  lines_50_or_less  gross_ghs      net_ghs        first_order          last_order         
+            False  5053842  2882361              0           5053842  4180998956.93  4107452102.20  2024-10-01 00:01:57  2026-09-30 23:59:42
+             True    35637    11849          29448              6189  2291569511.44  2251787242.48  2024-10-01 09:50:53  2026-09-30 22:54:30
+  bulk customer share of net value: 35.41 %
+  bulk customer share of lines:     0.70 %
+  its lines by version, channel and promo code use:
+    version  channel   has_promo  count
+    V1       app           False   4609
+    V1       app            True    286
+    V1       web           False   4919
+    V1       web            True    313
+    V1       whatsapp      False    985
+    V1       whatsapp       True     51
+    V2       app           False   9745
+    V2       app            True    773
+    V2       web           False  10790
+    V2       web            True    724
+    V2       whatsapp      False   2261
+    V2       whatsapp       True    181
+  its lines and orders per month:
+    month    lines  orders
+    2024-10   1016     332
+    2024-11   1120     377
+    2024-12   1693     570
+    2025-01   1030     348
+    2025-02   1064     363
+    2025-03   1285     417
+    2025-04   1207     408
+    2025-05   1474     475
+    2025-06   1274     426
+    2025-07   1227     410
+    2025-08   1331     452
+    2025-09   1344     443
+    2025-10   1424     475
+    2025-11   1498     489
+    2025-12   2503     804
+    2026-01   1571     522
+    2026-02   1543     513
+    2026-03   1581     531
+    2026-04   1649     563
+    2026-05   1785     589
+    2026-06   1847     599
+    2026-07   1770     590
+    2026-08   1734     592
+    2026-09   1667     561
+  its clickstream events by type:
+    source           event_type   count
+    CLICKSTREAM_NEW  add_to_cart  24069
+    CLICKSTREAM_NEW  purchase     24063
+    CLICKSTREAM_NEW  search          12
+    CLICKSTREAM_NEW  view         62515
+    CLICKSTREAM_NEW  wishlist         9
+    CLICKSTREAM_OLD  cart_add     11697
+    CLICKSTREAM_OLD  page_view    30330
+    CLICKSTREAM_OLD  purchase     11693
+    CLICKSTREAM_OLD  search           6
+    CLICKSTREAM_OLD  wishlist         4
+
+  D. Finance's correct_discount_ghs against the promotion's percentage:
+  corrections (once each) that match an order line                          1,884
+    result              count
+    equals promotion %   1871
+    within 0.01            13
+  largest differences:
+    order_id  line_no  quantity  unit_price_ghs  discount_pct  expected_ghs  correct_discount_ghs
+    (no rows)
+  discount the corrections add (sum of correct minus recorded): 347582.51 GHS
+  (lead 24 took 207 s)
