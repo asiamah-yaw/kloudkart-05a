@@ -12,7 +12,7 @@ Status is updated in the same commit as the work it describes. Deliverables with
 
 | Deliverable | File | Status |
 |---|---|---|
-| 1. Data diagnosis | data_findings.md | In progress: every lead tested on the full history ([work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt) for leads 1 to 24, [work/reports/diagnosis_only_25_history.txt](work/reports/diagnosis_only_25_history.txt) for lead 25); findings document not written yet |
+| 1. Data diagnosis | [data_findings.md](data_findings.md) | In progress: first pass (12 findings ranked, 17 things that look wrong but are fine, 5 that cannot be verified), every one tested on the full history ([work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt) for leads 1 to 24, [work/reports/diagnosis_only_25_history.txt](work/reports/diagnosis_only_25_history.txt) for lead 25); reconciliation to the curated tables added once the pipeline has built them |
 | 2. Pipeline: full rebuild | work/jobs/ | Not started |
 | 2. Pipeline: one month reprocessed on its own | work/jobs/ | Not started |
 | 2. Pipeline: promotion-performance table | work/jobs/ | Not started |
