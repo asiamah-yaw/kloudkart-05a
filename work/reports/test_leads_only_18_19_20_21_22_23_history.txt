@@ -1,0 +1,215 @@
+# test_leads_only_18_19_20_21_22_23 on dataset 'history'
+# started 2026-12-15 14:51:31 UTC
+# script and arguments: /home/jovyan/work/jobs/test_leads.py --dataset history --leads 18,19,20,21,22,23
+# Spark 4.1.2
+
+Lead tests on /home/jovyan/data/history
+
+== Lead 18: Which orders are stamped one hour after their purchase event? (follow-up to leads 13 and 17)
+  purchase events grouped by gap to their order: on time (0 to -2 min),
+  one hour (-58 to -62 min), other (anything else)
+
+  by source and order version:
+    source           order_version  purchases  one_hour  other  one_hour_pct
+    CLICKSTREAM_NEW  V2               3437401    934669      0         27.19
+    CLICKSTREAM_OLD  V1               1594772    314780      0         19.74
+    CLICKSTREAM_OLD  V2                 77717     33509      0         43.12
+
+  by channel:
+    channel   purchases  one_hour  other  one_hour_pct
+    app         2196471   1282958      0         58.41
+    web         2400123         0      0           0.0
+    whatsapp     513296         0      0           0.0
+
+  by device:
+    device      purchases  one_hour  other  one_hour_pct
+    android       1712287   1000696      0         58.44
+    desktop        961998         0      0           0.0
+    ios            484184    282262      0          58.3
+    mobile_web    1951421         0      0           0.0
+
+  by city:
+    city        purchases  one_hour  other  one_hour_pct
+    Accra         1956896    491878      0         25.14
+    Cape Coast     247910     62273      0         25.12
+    Ho             235372     59087      0          25.1
+    Koforidua      199603     49903      0          25.0
+    Kumasi         851765    213830      0          25.1
+    Lagos          255938     64399      0         25.16
+    Sunyani        202322     51013      0         25.21
+    Takoradi       353713     88824      0         25.11
+    Tamale         296302     74639      0         25.19
+    Tema           510069    127112      0         24.92
+
+  by hour of order_ts:
+    order_hour  purchases  one_hour  other  one_hour_pct
+             0      87170     34679      0         39.78
+             1      49513     17707      0         35.76
+             2      32144     10648      0         33.13
+             3      23444      7209      0         30.75
+             4      21548      5342      0         24.79
+             5      32411      5492      0         16.94
+             6      61180      8871      0          14.5
+             7     112260     17374      0         15.48
+             8     168332     31710      0         18.84
+             9     213641     46040      0         21.55
+            10     272158     56182      0         20.64
+            11     299670     67885      0         22.65
+            12     323960     73178      0         22.59
+            13     326037     80523      0          24.7
+            14     277825     78988      0         28.43
+            15     255799     67114      0         26.24
+            16     257857     63680      0          24.7
+            17     275519     64714      0         23.49
+            18     327167     70573      0         21.57
+            19     386046     89536      0         23.19
+            20     421379    105252      0         24.98
+            21     403746    108670      0         26.92
+            22     305646    101139      0         33.09
+            23     175438     70452      0         40.16
+
+  by month of order_ts:
+    order_month  purchases  one_hour  other  one_hour_pct
+    2024-10         152021         0      0           0.0
+    2024-11         162997         0      0           0.0
+    2024-12         237261         0      0           0.0
+    2025-01         156542         0      0           0.0
+    2025-02         156374         0      0           0.0
+    2025-03         178030     77054      0         43.28
+    2025-04         177486     77075      0         43.43
+    2025-05         188627     80688      0         42.78
+    2025-06         185357     79886      0          43.1
+    2025-07         184914     79395      0         42.94
+    2025-08         203619     87130      0         42.79
+    2025-09         198933     85648      0         43.05
+    2025-10         211833     91081      0          43.0
+    2025-11         220838     95135      0         43.08
+    2025-12         321342    137893      0         42.91
+    2026-01         212265     91109      0         42.92
+    2026-02         229615     98698      0         42.98
+    2026-03         233863    100942      0         43.16
+    2026-04         234758    101148      0         43.09
+    2026-05         247614        76      0          0.03
+    2026-06         240917         0      0           0.0
+    2026-07         256796         0      0           0.0
+    2026-08         261216         0      0           0.0
+    2026-09         256672         0      0           0.0
+  orders with purchase events in both groups                                    0
+
+  promo order lines against their promotion's window, by group (1 = one hour):
+    version  where          one_hour  count 
+    V1       after end             1    8619
+    V1       inside window         0   79822
+    V1       inside window         1    8597
+    V2       after end             1   30570
+    V2       inside window         0  171462
+    V2       inside window         1   42569
+  one-hour lines outside the window, with order_ts moved back one hour:
+    version  after_moving   count
+    V1       inside window   8619
+    V2       inside window  30570
+  (lead 18 took 164 s)
+
+== Lead 19: The near-empty clickstream days at the handover: did shopping stop, or are events missing? (follow-up to 10)
+  per day: events by system, purchase events, order lines and orders:
+    day         old_events  new_events  purchase_events  order_lines  orders
+    2025-07-10      122314           0             5779         5765    3284
+    2025-07-11      233231           0            10468        10470    5925
+    2025-07-12         258           0                0           71      36
+    2025-07-13           0          87                3  null         null  
+    2025-07-14           0      120246             5874         5791    3300
+    2025-07-15           0      119469             5563         5583    3174
+  last old-system event:  2025-07-12 00:35:57
+  first new-system event: 2025-07-13 23:16:45 (UTC)
+  order lines placed between those two moments                                 31
+  orders placed between those two moments                                      15
+  (lead 19 took 33 s)
+
+== Lead 20: Order lines dated before their product's launch: are they free gifts? (follow-up to 15)
+    before_launch  promo_group       price_0  count  
+            False  FREEGIFT             True    11202
+            False  no promo code       False  4957014
+            False  other promo code    False   341639
+             True  FREEGIFT             True      435
+  (lead 20 took 3 s)
+
+== Lead 21: The re-sent export: which statuses changed, and which copy is newer? (follow-up to 1)
+  first copy: export 2025-12-02; second copy: export 2026-01-05
+  lines only in the first copy                                                  0
+  lines only in the second copy                                                 0
+  exported_at of each copy:
+    exported_first       exported_second      count 
+    2025-12-02 02:15:00  2026-01-05 02:15:00  220811
+  status in the first copy against status in the second copy:
+    status_first  status_second  count 
+    delivered     delivered      171811
+    pending       delivered       28123
+    cancelled     cancelled       11461
+    returned      returned         6527
+    pending       cancelled        1751
+    pending       returned         1138
+  (lead 21 took 8 s)
+
+== Lead 22: Promo lines with no discount: is the product outside the promotion? (follow-up to 9)
+  calendar promo lines (FREEGIFT not included), by product scope, discount and correction:
+    version  scope                 amount                  corrected  count 
+    V1       hero product          discount = promotion %      False   44195
+    V1       promotion's category  discount = promotion %      False   52843
+    V2       hero product          discount = promotion %      False  117455
+    V2       hero product          no discount                  True     870
+    V2       promotion's category  discount = promotion %      False  125262
+    V2       promotion's category  no discount                  True    1014
+  lines with some other amount: discount / line value against the promotion %:
+    discount_pct  ratio  count
+    (no rows)
+  (lead 22 took 6 s)
+
+== Lead 23: Order lines with large quantities: bulk buying or errors? (follow-up to 14)
+  by category:
+    category                lines    quantity_51_plus  pct 
+    Appliances               626309              3582  0.57
+    Fashion                 1680130              9877  0.59
+    Groceries                979080              5761  0.59
+    Phones and Accessories  2024771             11452  0.57
+  lines with quantity 51+, by subcategory (most first):
+    category                subcategory           count
+    Phones and Accessories  Smartphones            5574
+    Fashion                 Accessories            5530
+    Groceries               Canned Goods           2027
+    Phones and Accessories  Chargers and Cables    1829
+    Phones and Accessories  Power Banks            1519
+    Appliances              Fans                   1467
+    Fashion                 Bags                   1341
+    Phones and Accessories  Cases and Protectors   1310
+    Groceries               Snacks                 1125
+    Fashion                 Shirts                 1072
+  lines with quantity 51+, by channel and status:
+    channel   status     count
+    app       cancelled    687
+    app       delivered  10635
+    app       pending     1494
+    app       returned     443
+    web       cancelled    832
+    web       delivered  11637
+    web       pending     1550
+    web       returned     363
+    whatsapp  cancelled    188
+    whatsapp  delivered   2462
+    whatsapp  pending      280
+    whatsapp  returned     101
+  most common quantities among them:
+    quantity  count
+         177    239
+         123    238
+         132    237
+         175    234
+         155    233
+          73    233
+         168    232
+          84    232
+         141    226
+         169    225
+  lines with quantity 51+                                                  30,672
+  customers with at least one such line                                         1
+  of those lines, how many belong to the top 10 customers                  30,672
+  (lead 23 took 7 s)

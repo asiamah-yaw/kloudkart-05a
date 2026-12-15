@@ -22,6 +22,13 @@ Leads (numbering follows the diagnosis leads list):
   15  products: duplicates, unknown ids, sales before launch
   16  missing values that follow a rule (the "not a problem" proofs)
   17  the promotions calendar against the order lines
+Follow-ups, written after leads 1-17 ran on the history:
+  18  which orders are stamped one hour after their purchase event (13, 17)
+  19  the near-empty clickstream days at the handover (10)
+  20  order lines dated before their product's launch (15)
+  21  statuses in the re-sent export (1)
+  22  promo lines with no discount (9)
+  23  order lines with large quantities (14)
 Lead 4 (renamed event types) is fully shown by profile_values.
 
 It only reads the exports, through kloudkart.raw, with built-in functions.
@@ -50,6 +57,12 @@ WINDOW_END = "2026-10-01 00:00:00"
 # Days either side of where profile_values showed the old system handing over.
 EVENT_HANDOVER_DAYS = ("2025-07-08", "2025-07-17")
 ORDER_HANDOVER_DAYS = ("2025-06-28", "2025-07-04")
+
+# The days around the near-empty clickstream days lead 10 found (2025-07-12, 2025-07-13).
+HANDOVER_GAP_DAYS = ("2025-07-10", "2025-07-15")
+
+# The two exports lead 1 found sharing every repeated order line.
+RESENT_EXPORTS = ("2025-12-02", "2026-01-05")
 
 # The three channels profile_values found in both order versions.
 CHANNELS = ("app", "web", "whatsapp")
@@ -143,10 +156,10 @@ class Sources:
         old = self.old.filter("event_type = 'purchase'").select(
             F.lit("CLICKSTREAM_OLD").alias("source"), "order_id",
             F.col("customer_id").alias("event_customer"),
-            F.col("event_ts").cast("timestamp").alias("event_ts"))
+            F.col("event_ts").cast("timestamp").alias("event_ts"), "device", "city")
         new = self.new.filter("event_type = 'purchase'").select(
             F.lit("CLICKSTREAM_NEW").alias("source"), "order_id",
-            F.col("customer_id").alias("event_customer"), "event_ts")
+            F.col("customer_id").alias("event_customer"), "event_ts", "device", "city")
         return old.unionByName(new)
 
     def purchases(self):
@@ -168,6 +181,28 @@ def differing_columns(report, frame, key, columns, repeated):
     for c in columns:
         if sums[c]:
             report.line(f"    {c:<20} {sums[c]:>12,}")
+
+
+def promo_placement(s):
+    """Order lines with a calendar promo code, with that promotion's details and window.
+
+    "where" says if order_ts is inside the window (start inclusive, end
+    exclusive), before its start, or after its end. Lines with a code that is
+    not in the calendar (FREEGIFT) are not included.
+    """
+    promos = s.promotions.select(
+        "promo_code", F.col("category").alias("promo_category"), "hero_product_id", "discount_pct",
+        "starts_at_local", "ends_at_local")
+    in_window = (F.col("order_ts") >= F.col("starts_at_local")) & (F.col("order_ts") < F.col("ends_at_local"))
+    return (
+        s.lines.filter(F.col("promo_code").isNotNull())
+        .select("order_id", "line_no", "version", "promo_code", "order_ts", "product_id",
+                "quantity", "unit_price_ghs", "discount_ghs")
+        .join(promos, "promo_code")
+        .withColumn("where", F.when(in_window, "inside window")
+                    .when(F.col("order_ts") < F.col("starts_at_local"), "before start")
+                    .otherwise("after end"))
+    )
 
 
 # ---------------------------------------------------------------- leads
@@ -615,13 +650,7 @@ def lead_17_promotions(report, s):
                                   F.col("b.promo_code").alias("promo_b"),
                                   F.col("a.starts_at_local").alias("a_starts"),
                                   F.col("b.starts_at_local").alias("b_starts")).orderBy("a_starts"), limit=20)
-    in_window = (F.col("order_ts") >= F.col("starts_at_local")) & (F.col("order_ts") < F.col("ends_at_local"))
-    placed = (s.lines.filter(F.col("promo_code").isNotNull())
-              .select("version", "promo_code", "order_ts")
-              .join(promos.select("promo_code", "starts_at_local", "ends_at_local"), "promo_code")
-              .withColumn("where", F.when(in_window, "inside window")
-                          .when(F.col("order_ts") < F.col("starts_at_local"), "before start")
-                          .otherwise("after end")))
+    placed = promo_placement(s)
     report.line("  order lines with a calendar promo code, against that promotion's window:")
     table(report, placed.groupBy("version", "where").count().orderBy("version", "where"))
     offset = F.round((F.unix_timestamp(F.col("order_ts").cast("timestamp"))
@@ -630,6 +659,162 @@ def lead_17_promotions(report, s):
     table(report, placed.filter(F.col("where") != "inside window")
           .groupBy("version", offset.cast("double").alias("hours_from_start")).count()
           .orderBy(F.desc("count")), limit=15)
+
+
+# ---------------------------------------------------------------- follow-up leads
+
+def lead_18_one_hour_orders(report, s):
+    """Which orders are stamped one hour after their purchase event? (follow-up to leads 13 and 17)"""
+    gap = F.round((F.unix_timestamp("event_ts") - F.unix_timestamp(F.col("order_ts").cast("timestamp"))) / 60)
+    events = (
+        s.purchases().filter(F.col("order_ts").isNotNull())
+        .withColumn("gap_group", F.when(gap.between(-2, 0), "on time")
+                    .when(gap.between(-62, -58), "one hour").otherwise("other"))
+        .withColumn("order_month", F.date_format("order_ts", "yyyy-MM"))
+        .withColumn("order_hour", F.hour(F.col("order_ts").cast("timestamp")))
+        .cache()
+    )
+
+    def shares(*groups):
+        return (events.groupBy(*groups).agg(
+                    F.count(F.lit(1)).alias("purchases"),
+                    F.sum((F.col("gap_group") == "one hour").cast("long")).alias("one_hour"),
+                    F.sum((F.col("gap_group") == "other").cast("long")).alias("other"))
+                .withColumn("one_hour_pct", F.round(100 * F.col("one_hour") / F.col("purchases"), 2))
+                .orderBy(*groups))
+
+    report.line("  purchase events grouped by gap to their order: on time (0 to -2 min),")
+    report.line("  one hour (-58 to -62 min), other (anything else)")
+    for title, groups in (("by source and order version", ["source", "order_version"]),
+                          ("by channel", ["channel"]), ("by device", ["device"]), ("by city", ["city"]),
+                          ("by hour of order_ts", ["order_hour"]), ("by month of order_ts", ["order_month"])):
+        report.line(f"\n  {title}:")
+        table(report, shares(*groups))
+    per_order = events.groupBy("order_id").agg(
+        F.max((F.col("gap_group") == "one hour").cast("int")).alias("one_hour"),
+        F.max((F.col("gap_group") == "on time").cast("int")).alias("on_time"))
+    number(report, "orders with purchase events in both groups",
+           per_order.filter("one_hour = 1 and on_time = 1").count())
+    placed = promo_placement(s).join(per_order.select("order_id", "one_hour"), "order_id", "left")
+    report.line("\n  promo order lines against their promotion's window, by group (1 = one hour):")
+    table(report, placed.groupBy("version", "where", "one_hour").count().orderBy("version", "where", "one_hour"))
+    moved = F.col("order_ts") - F.expr("INTERVAL 1 HOUR")
+    report.line("  one-hour lines outside the window, with order_ts moved back one hour:")
+    table(report, placed.filter((F.col("one_hour") == 1) & (F.col("where") != "inside window"))
+          .withColumn("after_moving", F.when((moved >= F.col("starts_at_local")) & (moved < F.col("ends_at_local")),
+                                             "inside window").otherwise("still outside"))
+          .groupBy("version", "after_moving").count().orderBy("version", "after_moving"))
+    events.unpersist()
+
+
+def lead_19_handover_gap(report, s):
+    """The near-empty clickstream days at the handover: did shopping stop, or are events missing? (follow-up to 10)"""
+    events = (s.old.select(F.to_date("event_ts").alias("day"), F.lit("old").alias("system"), "event_type")
+              .unionByName(s.new.select(F.to_date("event_ts").alias("day"), F.lit("new").alias("system"),
+                                        "event_type")))
+    per_day_events = events.filter(F.col("day").between(*HANDOVER_GAP_DAYS)).groupBy("day").agg(
+        F.sum((F.col("system") == "old").cast("long")).alias("old_events"),
+        F.sum((F.col("system") == "new").cast("long")).alias("new_events"),
+        F.sum((F.col("event_type") == "purchase").cast("long")).alias("purchase_events"))
+    per_day_orders = (s.lines.withColumn("day", F.to_date("order_ts"))
+                      .filter(F.col("day").between(*HANDOVER_GAP_DAYS)).groupBy("day").agg(
+                          F.count(F.lit(1)).alias("order_lines"),
+                          F.countDistinct("order_id").alias("orders")))
+    report.line("  per day: events by system, purchase events, order lines and orders:")
+    table(report, per_day_events.join(per_day_orders, "day", "full").orderBy("day"))
+    old_last = s.old.agg(F.date_format(F.max("event_ts"), "yyyy-MM-dd HH:mm:ss")).first()[0]
+    new_first = s.new.agg(F.date_format(F.min("event_ts"), "yyyy-MM-dd HH:mm:ss")).first()[0]
+    report.line(f"  last old-system event:  {old_last}")
+    report.line(f"  first new-system event: {new_first} (UTC)")
+    between = s.lines.filter((F.col("order_ts") > F.lit(old_last).cast("timestamp_ntz"))
+                             & (F.col("order_ts") < F.lit(new_first).cast("timestamp_ntz")))
+    number(report, "order lines placed between those two moments", between.count())
+    number(report, "orders placed between those two moments", between.select("order_id").distinct().count())
+
+
+def lead_20_prelaunch_lines(report, s):
+    """Order lines dated before their product's launch: are they free gifts? (follow-up to 15)"""
+    lines = (s.lines.join(F.broadcast(s.products.select("product_id", "launched_on")), "product_id")
+             .withColumn("before_launch", F.to_date("order_ts") < F.col("launched_on"))
+             .withColumn("promo_group", F.when(F.col("promo_code") == "FREEGIFT", "FREEGIFT")
+                         .when(F.col("promo_code").isNotNull(), "other promo code")
+                         .otherwise("no promo code"))
+             .withColumn("price_0", F.col("unit_price_ghs") == 0))
+    table(report, lines.groupBy("before_launch", "promo_group", "price_0").count()
+          .orderBy("before_launch", "promo_group", "price_0"))
+
+
+def lead_21_resent_statuses(report, s):
+    """The re-sent export: which statuses changed, and which copy is newer? (follow-up to 1)"""
+    first, second = RESENT_EXPORTS
+    key = ["order_id", "line_no"]
+    a = s.v2.filter(F.col("export_date") == first).select(
+        *key, F.col("status").alias("status_first"), F.col("exported_at").alias("exported_first"))
+    b = s.v2.filter(F.col("export_date") == second).select(
+        *key, F.col("status").alias("status_second"), F.col("exported_at").alias("exported_second"))
+    both = a.join(b, key, "full").cache()
+    report.line(f"  first copy: export {first}; second copy: export {second}")
+    number(report, "lines only in the first copy", both.filter(F.col("status_second").isNull()).count())
+    number(report, "lines only in the second copy", both.filter(F.col("status_first").isNull()).count())
+    report.line("  exported_at of each copy:")
+    table(report, both.groupBy("exported_first", "exported_second").count())
+    report.line("  status in the first copy against status in the second copy:")
+    table(report, both.groupBy("status_first", "status_second").count().orderBy(F.desc("count")))
+    both.unpersist()
+
+
+def lead_22_promo_lines_without_discount(report, s):
+    """Promo lines with no discount: is the product outside the promotion? (follow-up to 9)"""
+    key = ["order_id", "line_no"]
+    line_value = F.col("quantity") * F.col("unit_price_ghs")
+    scope = (F.when(F.col("product_id") == F.col("hero_product_id"), "hero product")
+             .when((F.col("promo_category") == "ALL") | (F.col("promo_category") == F.col("product_category")),
+                   "promotion's category")
+             .otherwise("other category"))
+    amount = (F.when(F.col("discount_ghs") == 0, "no discount")
+              .when(line_value == 0, "zero line value")
+              .when(F.round(F.col("discount_ghs") / line_value, 2)
+                    == F.col("discount_pct").cast("decimal(5,2)") / 100, "discount = promotion %")
+              .otherwise("other amount"))
+    corrected = s.corrections.select(*key).distinct().withColumn("corrected", F.lit(True))
+    lines = (promo_placement(s)
+             .join(F.broadcast(s.products.select("product_id", F.col("category").alias("product_category"))),
+                   "product_id")
+             .join(corrected, key, "left")
+             .withColumn("corrected", F.coalesce("corrected", F.lit(False)))
+             .withColumn("scope", scope)
+             .withColumn("amount", amount))
+    report.line("  calendar promo lines (FREEGIFT not included), by product scope, discount and correction:")
+    table(report, lines.groupBy("version", "scope", "amount", "corrected").count()
+          .orderBy("version", "scope", "amount", "corrected"))
+    report.line("  lines with some other amount: discount / line value against the promotion %:")
+    table(report, lines.filter(F.col("amount") == "other amount")
+          .groupBy("discount_pct", F.round(F.col("discount_ghs") / line_value, 2).cast("double").alias("ratio"))
+          .count().orderBy(F.desc("count")), limit=10)
+
+
+def lead_23_large_quantities(report, s):
+    """Order lines with large quantities: bulk buying or errors? (follow-up to 14)"""
+    lines = (s.lines.join(F.broadcast(s.products.select("product_id", "category", "subcategory")), "product_id")
+             .withColumn("large", F.col("quantity") > 50))
+    report.line("  by category:")
+    table(report, lines.groupBy("category").agg(
+        F.count(F.lit(1)).alias("lines"),
+        F.sum(F.col("large").cast("long")).alias("quantity_51_plus"),
+    ).withColumn("pct", F.round(100 * F.col("quantity_51_plus") / F.col("lines"), 2)).orderBy("category"))
+    large = lines.filter("large")
+    report.line("  lines with quantity 51+, by subcategory (most first):")
+    table(report, large.groupBy("category", "subcategory").count().orderBy(F.desc("count")), limit=10)
+    report.line("  lines with quantity 51+, by channel and status:")
+    table(report, large.groupBy("channel", "status").count().orderBy("channel", "status"))
+    report.line("  most common quantities among them:")
+    table(report, large.groupBy("quantity").count().orderBy(F.desc("count")), limit=10)
+    per_customer = large.groupBy("customer_num").count()
+    stats = per_customer.agg(F.count(F.lit(1)).alias("customers"), F.sum("count").alias("lines")).first()
+    top10 = per_customer.orderBy(F.desc("count")).limit(10).agg(F.sum("count")).first()[0]
+    number(report, "lines with quantity 51+", stats["lines"] or 0)
+    number(report, "customers with at least one such line", stats["customers"])
+    number(report, "of those lines, how many belong to the top 10 customers", top10 or 0)
 
 
 LEADS = {
@@ -649,6 +834,12 @@ LEADS = {
     15: lead_15_products,
     16: lead_16_rules,
     17: lead_17_promotions,
+    18: lead_18_one_hour_orders,
+    19: lead_19_handover_gap,
+    20: lead_20_prelaunch_lines,
+    21: lead_21_resent_statuses,
+    22: lead_22_promo_lines_without_discount,
+    23: lead_23_large_quantities,
 }
 
 
