@@ -1,0 +1,437 @@
+# test_leads on dataset 'history'
+# started 2026-12-15 14:00:26 UTC
+# script and arguments: /home/jovyan/work/jobs/test_leads.py --dataset history
+# Spark 4.1.2
+
+Lead tests on /home/jovyan/data/history
+
+== Lead 1: Order lines delivered in more than one export: how many, and are the copies identical?
+  order lines in all exports                                            5,310,290
+  (order_id, line_no) delivered more than once                            220,811
+  extra rows those repeats add                                            220,811
+  repeated inside one single export                                             0
+  repeated with different values between the copies                        31,012
+
+  repeated order lines by the exports they appear in:
+    exports_list             order_lines  extra_rows
+    2025-12-02 + 2026-01-05       220811      220811
+  columns that differ between copies (number of repeated keys):
+    status                     31,012
+  (lead 1 took 51 s)
+
+== Lead 2: Repeated event_ids: how many, are the copies identical, did they land in different folders?
+
+  CLICKSTREAM_OLD:
+  rows                                                                 35,338,244
+  distinct event_ids (exact)                                           35,338,244
+  event_ids that appear more than once                                          0
+  extra rows those repeats add                                                  0
+  repeated ids whose copies have different values                               0
+  repeated ids whose copies sit in different folders                            0
+  event_ids by number of copies:
+    copies  event_ids
+    (no rows)
+  rows sharing an event_id, by event_type:
+    event_type  count
+    (no rows)
+
+  CLICKSTREAM_NEW:
+  rows                                                                 72,585,144
+  distinct event_ids (exact)                                           72,155,649
+  event_ids that appear more than once                                    429,495
+  extra rows those repeats add                                            429,495
+  repeated ids whose copies have different values                               0
+  repeated ids whose copies sit in different folders                      429,495
+  event_ids by number of copies:
+    copies  event_ids
+         2     429495
+  rows sharing an event_id, by event_type:
+    event_type   count 
+    view         643182
+    add_to_cart   88042
+    search        53616
+    purchase      40822
+    wishlist      33328
+  (lead 2 took 451 s)
+
+== Lead 3: Prices against the product list price: which unit is each price column really in?
+
+  CLICKSTREAM_OLD: price_ghs (documented as cedis)
+    result             rows    
+    equals list price  30545276
+    below list price    2564778
+    zero                  17953
+  most common price / list price ratios where they differ:
+    ratio  rows  
+      0.8  804773
+      0.6  477515
+      0.9  452437
+     0.85  408943
+     0.75  314332
+      0.7  106778
+  rows where price_ghs holds pesewas, not cedis, by month:
+    month  rows
+    (no rows)
+
+  CLICKSTREAM_NEW: price_pesewas (documented as pesewas)
+    result             rows    
+    equals list price  63175011
+    below list price    4837610
+    zero                  31435
+  most common price / list price ratios where they differ:
+    ratio  rows   
+      0.8  1172283
+     0.75   969983
+     0.85   731154
+      0.7   674954
+      0.9   648561
+      0.6   640675
+  rows where price_pesewas holds cedis, not pesewas, by month:
+    month  rows
+    (no rows)
+
+  ORDERS, both versions: unit_price_ghs (documented as cedis)
+    version  result             rows   
+    V1       equals list price  1591233
+    V1       zero                  3539
+    V2       equals list price  3707420
+    V2       zero                  8098
+  most common price / list price ratios where they differ:
+    version  ratio  rows
+    (no rows)
+  rows where unit_price_ghs holds pesewas, not cedis, by month:
+    version  month  rows
+    (no rows)
+  (lead 3 took 117 s)
+
+== Lead 5: Shoppers who are not logged in: how each source records them.
+
+  CLICKSTREAM_OLD, by event_type:
+    event_type  rows      customer_null  customer_0  null_or_0_pct
+    cart_add     3610649         774823           0          21.46
+    page_view   26462803        8837903           0           33.4
+    purchase     1672489              0           0            0.0
+    search       2210237         882479           0          39.93
+    wishlist     1382066         553418           0          40.04
+
+  CLICKSTREAM_NEW, by event_type:
+    event_type   rows      customer_null  customer_0  null_or_0_pct
+    add_to_cart   7415279              0     1592460          21.48
+    purchase      3437401              0           0            0.0
+    search        4541088              0     1818101          40.04
+    view         54353439              0    18178365          33.44
+    wishlist      2837937              0     1136823          40.06
+
+  ORDERS, by version:
+    version  lines    customer_null_or_bad  customer_0
+    V1       1594772                     0           0
+    V2       3715518                     0           0
+  (lead 5 took 15 s)
+
+== Lead 6: customer_id formats, and whether each purchase event names the same customer as its order.
+  ORDERS_V2 customer_id not shaped C + 7 digits                                 0
+  distinct customers in ORDERS_V1                                         260,992
+  distinct customers in ORDERS_V2                                         294,839
+  customers in both (V2 number equals V1 number)                          256,905
+
+  purchase events joined to line 1 of their order:
+    source           order_version  result         count  
+    CLICKSTREAM_NEW  V2             same customer  3437401
+    CLICKSTREAM_OLD  V1             same customer  1594772
+    CLICKSTREAM_OLD  V2             same customer    77717
+
+  orders with no purchase event, by order version and channel:
+    order_version  channel  count
+    (no rows)
+  (lead 6 took 76 s)
+
+== Lead 7: Finance's corrections: does each one find the order line it corrects?
+  correction rows                                                           1,891
+    result                 count
+    matches an order line   1886
+    order_id in no export      5
+  by length of order_id:
+    id_length  result                 count
+           10  matches an order line   1886
+           11  order_id in no export      5
+  examples that match no order line:
+    order_id     line_no  correct_discount_ghs  reason                     result               
+    KK-91950602        1  120.00                customer complaint refund  order_id in no export
+    KK-92266425        1  198.00                customer complaint refund  order_id in no export
+    KK-94277295        1  100.00                customer complaint refund  order_id in no export
+    KK-97696443        1  372.00                customer complaint refund  order_id in no export
+    KK-97820888        1  346.00                customer complaint refund  order_id in no export
+  (lead 7 took 17 s)
+
+== Lead 8: Corrections repeated for the same order line: how many, and do they disagree?
+  distinct (order_id, line_no) corrected                                    1,889
+  (order_id, line_no) with more than one correction                             2
+  extra correction rows                                                         2
+  repeated lines with different amounts                                         0
+  repeated lines with different reasons                                         0
+  examples of repeated lines that disagree:
+    order_id  line_no  correct_discount_ghs  reason  raised_on
+    (no rows)
+  every reason, in full:
+    reason                                     count
+    promo discount not recorded on app orders   1886
+    customer complaint refund                      5
+  (lead 8 took 3 s)
+
+== Lead 9: Promo codes and discounts by channel and month: is a discount missing on one channel?
+    version  channel   lines    promo   promo_no_discount  discount_no_promo  promo_pct
+    V1       app        686033   43200               1504                  0        6.3
+    V1       web        748137   47306               1657                  0       6.32
+    V1       whatsapp   160602   10071                378                  0       6.27
+    V2       app       1596767  108320               5361                  0       6.78
+    V2       web       1746021  119357               3814                  0       6.84
+    V2       whatsapp   372730   25022                807                  0       6.71
+
+  by month: share of lines with a promo code, and promo lines with no discount:
+    month    app_promo_pct  web_promo_pct  whatsapp_promo_pct  app_promo_no_disc  web_promo_no_disc  whatsapp_promo_no_disc
+    2024-10           5.58           5.53                5.34                145                131                      28
+    2024-11          12.14          12.63               11.96                253                334                      71
+    2024-12           4.87           4.84                 5.0                212                209                      61
+    2025-01           5.98           5.71                 5.9                125                140                      34
+    2025-02           6.29           6.31                5.98                127                158                      33
+    2025-03            5.2           5.15                5.27                152                177                      39
+    2025-04           6.14           6.27                6.59                156                183                      49
+    2025-05           5.32           5.44                5.33                166                172                      31
+    2025-06           6.04           5.94                5.81                168                153                      32
+    2025-07           6.76           6.75                6.37                155                189                      35
+    2025-08            6.3           6.33                6.15                193                193                      42
+    2025-09           5.31           5.55                 5.5                153                170                      29
+    2025-10           6.18           5.91                5.84                197                182                      41
+    2025-11          12.49          12.86               12.57                716                848                     164
+    2025-12           5.43           5.54                5.41                223                260                      61
+    2026-01           5.46           5.61                5.53                153                175                      35
+    2026-02           5.96           6.08                6.36                161                190                      45
+    2026-03           6.28           6.11                6.13               2095                204                      50
+    2026-04           6.48           6.57                6.13                216                227                      47
+    2026-05           6.21           5.87                6.03                235                214                      55
+    2026-06           5.87           5.63                5.66                200                214                      43
+    2026-07           5.97           5.98                5.83                217                248                      43
+    2026-08           6.22           6.38                 6.2                252                257                      66
+    2026-09           5.96           6.26                6.04                195                243                      51
+
+  the order lines Finance corrected:
+    version  channel  has_promo  has_discount  corrected_lines  first_order          last_order         
+    V2       app           True         False             1884  2026-03-17 19:00:03  2026-03-17 20:59:59
+  (lead 9 took 9 s)
+
+== Lead 10: Where the old and new systems meet: a gap, an overlap or a clean handover?
+  events per day, by system:
+    day         old_events  new_events
+    2025-07-08      119379           0
+    2025-07-09      205246           0
+    2025-07-10      122314           0
+    2025-07-11      233231           0
+    2025-07-12         258           0
+    2025-07-13           0          87
+    2025-07-14           0      120246
+    2025-07-15           0      119469
+    2025-07-16           0      122287
+    2025-07-17           0      123454
+  order lines per day, by version:
+    day         v1_lines  v2_lines
+    2025-06-28      6787         0
+    2025-06-29      8278         0
+    2025-06-30      5665         0
+    2025-07-01        77      5770
+    2025-07-02         0      5583
+    2025-07-03         0      5815
+    2025-07-04         0      6456
+  order_ids found in both V1 and V2                                             0
+  (lead 10 took 15 s)
+
+== Lead 11: How late events arrive: time between when an event happened and the folder it landed in.
+  CLICKSTREAM_NEW, days from event to ingest_date folder:
+    lag       rows      from_days  to_days
+    same day  62906408          0        0
+    1 day      7927800          1        1
+    2 days     1054617          2        2
+    3-7 days    696319          3        7
+  CLICKSTREAM_OLD, months from event to year/month folder:
+    months_late  count   
+              0  35180183
+              1    158061
+  CLICKSTREAM_OLD late rows, days before the end of the month they happened in:
+    days_before_month_end  count 
+                        0  131241
+                        1   22139
+                        2    4681
+  (lead 11 took 16 s)
+
+== Lead 12: Events and orders outside the two-year window.
+  window: from 2024-10-01 00:00:00 (inclusive) to 2026-10-01 00:00:00 (exclusive)
+  CLICKSTREAM_OLD before the window:
+    folder              event_type  rows  first                last               
+    year=2024/month=09  cart_add       1  2024-09-30 23:42:21  2024-09-30 23:42:21
+    year=2024/month=09  page_view      9  2024-09-30 23:19:26  2024-09-30 23:49:53
+    year=2024/month=10  cart_add      13  2024-09-30 23:51:34  2024-09-30 23:59:34
+    year=2024/month=10  page_view     90  2024-09-30 23:24:04  2024-09-30 23:59:42
+  CLICKSTREAM_NEW after the window:
+    ingest_date  event_type   rows  first                last               
+    2026-10-01   add_to_cart    38  2026-10-01 00:00:21  2026-10-01 00:17:18
+    2026-10-01   search         38  2026-10-01 00:00:01  2026-10-01 00:22:18
+    2026-10-01   view          357  2026-10-01 00:00:01  2026-10-01 00:25:20
+    2026-10-01   wishlist       24  2026-10-01 00:00:03  2026-10-01 00:16:20
+    2026-10-02   add_to_cart     1  2026-10-01 00:02:15  2026-10-01 00:02:15
+    2026-10-02   view            7  2026-10-01 00:02:43  2026-10-01 00:13:56
+    2026-10-03   search          1  2026-10-01 00:11:14  2026-10-01 00:11:14
+    2026-10-03   view            4  2026-10-01 00:00:38  2026-10-01 00:15:33
+  order lines outside the window:
+    version  count
+    (no rows)
+  (lead 12 took 7 s)
+
+== Lead 13: Time zones: does each purchase event happen at the same time as its order?
+  minutes from a purchase event to its order's order_ts (both read as UTC), summary:
+    source           order_version  purchases  min_gap  max_gap  within_2_min_pct
+    CLICKSTREAM_NEW  V2               3437401      -61        0             72.81
+    CLICKSTREAM_OLD  V1               1594772      -61        0             80.26
+    CLICKSTREAM_OLD  V2                 77717      -61        0             56.88
+  most common gaps:
+    source           order_version  gap_minutes  count  
+    CLICKSTREAM_NEW  V2                      -1  1363591
+    CLICKSTREAM_NEW  V2                       0  1139141
+    CLICKSTREAM_NEW  V2                     -61   509533
+    CLICKSTREAM_NEW  V2                     -60   425136
+    CLICKSTREAM_OLD  V1                      -1   698729
+    CLICKSTREAM_OLD  V1                       0   581263
+    CLICKSTREAM_OLD  V1                     -61   171892
+    CLICKSTREAM_OLD  V1                     -60   142888
+    CLICKSTREAM_OLD  V2                      -1    24249
+    CLICKSTREAM_OLD  V2                       0    19959
+    CLICKSTREAM_OLD  V2                     -61    18362
+    CLICKSTREAM_OLD  V2                     -60    15147
+  (lead 13 took 6 s)
+
+== Lead 14: Discounts, quantities and zero prices that look too big or too small.
+    version  lines    discount_over_value  discount_equals_value  price_0  quantity_50_plus
+    V1       1594772                    0                      0     3539              9273
+    V2       3715518                    0                      0     8098             21625
+  largest discounts bigger than the line's value:
+    order_id  line_no  version  channel  quantity  unit_price_ghs  line_value  discount_ghs  promo_code
+    (no rows)
+  discount / line value, where the discount is bigger (most common, rounded):
+    times_value  count
+    (no rows)
+  of those over-value lines, how many Finance corrected                         0
+  quantity per line:
+    version  quantity  lines  
+    V1       1         1140062
+    V1       2-5        440793
+    V1       6-10         2764
+    V1       11-50        1947
+    V1       51+          9206
+    V2       1         2658741
+    V2       2-5       1024574
+    V2       6-10         6274
+    V2       11-50        4463
+    V2       51+         21466
+  lines with price 0, by promo code and channel:
+    promo_code  channel   count
+    FREEGIFT    web        5471
+    FREEGIFT    app        4981
+    FREEGIFT    whatsapp   1185
+  events with price 0, by event_type:
+    source           event_type   count
+    CLICKSTREAM_NEW  add_to_cart   6855
+    CLICKSTREAM_NEW  purchase      6855
+    CLICKSTREAM_NEW  view         17725
+    CLICKSTREAM_OLD  cart_add      3918
+    CLICKSTREAM_OLD  page_view    10117
+    CLICKSTREAM_OLD  purchase      3918
+  (lead 14 took 16 s)
+
+== Lead 15: Products: duplicated ids or names, ids not in the catalogue, sales before launch.
+  product rows                                                              1,200
+  distinct product_ids (exact)                                              1,200
+  product_ids with more than one row                                            0
+  product names used by more than one product_id                                0
+    product_name  product_ids
+    (no rows)
+  CLICKSTREAM_OLD rows with a product_id not in the catalogue                   0
+  CLICKSTREAM_NEW rows with a product_id not in the catalogue                   0
+  ORDERS rows with a product_id not in the catalogue                            0
+  promotions whose hero_product_id is not in the catalogue                      0
+  order lines dated before their product's launch:
+    version  count
+    V1         278
+    V2         157
+    order_id    line_no  product_id  order_ts             launched_on
+    KK-1018721        2       10924  2024-10-07 20:00:20  2025-11-23 
+    KK-1019107        3       11111  2024-10-07 20:03:37  2025-12-16 
+    KK-1018841        2       11052  2024-10-07 20:23:34  2025-06-27 
+    KK-1016082        2       11068  2024-10-07 20:56:49  2025-05-21 
+    KK-1016661        2       11007  2024-10-07 20:58:38  2024-11-19 
+    KK-1018598        3       11117  2024-10-07 21:25:25  2026-04-03 
+    KK-1019532        4       11112  2024-10-07 21:31:13  2025-10-03 
+    KK-1017910        3       10996  2024-10-07 21:32:21  2026-03-05 
+    KK-1019103        2       10956  2024-10-07 21:42:12  2026-04-03 
+    KK-1016972        2       10953  2024-10-07 21:44:59  2025-05-30 
+  (lead 15 took 12 s)
+
+== Lead 16: Missing values that follow a rule: rows breaking each rule (0 means the nulls are expected).
+
+  CLICKSTREAM_OLD:
+  search event with a product_id                                                0
+  non-search event without a product_id                                         0
+  product_id and price_ghs: one missing, the other not                          0
+  purchase event without an order_id                                            0
+  non-purchase event with an order_id                                           0
+
+  CLICKSTREAM_NEW:
+  search event with a product_id                                                0
+  non-search event without a product_id                                         0
+  product_id and price_pesewas: one missing, the other not                      0
+  purchase event without an order_id                                            0
+  non-purchase event with an order_id                                           0
+  android/ios event without an app_version                                      0
+  mobile_web/desktop event with an app_version                                  0
+  (lead 16 took 16 s)
+
+== Lead 17: The promotions calendar against the order lines.
+  promotion rows                                                               74
+  distinct promo_codes (exact)                                                 74
+  promo_codes listed more than once:
+    promo_code  promo_name  category  hero_product_id  discount_pct  starts_at_local  ends_at_local
+    (no rows)
+  promotions that end at or before they start                                   0
+  promo codes on order lines but not in the calendar:
+    promo_code  lines  first_order          last_order         
+    FREEGIFT    11637  2024-10-07 20:00:20  2026-09-20 13:59:18
+  calendar promotions no order line used:
+    promo_code  promo_name  starts_at_local
+    (no rows)
+  calendar categories that are not product categories:
+    category
+    ALL     
+  promotions in the same category whose windows overlap:
+    category  promo_a  promo_b  a_starts  b_starts
+    (no rows)
+  order lines with a calendar promo code, against that promotion's window:
+    version  where          count 
+    V1       after end        8619
+    V1       inside window   88419
+    V2       after end       30570
+    V2       inside window  214031
+  hours from promotion start, for lines outside the window (most common):
+    version  hours_from_start  count
+    V2                    2.5   3146
+    V2                    2.8   3081
+    V2                    2.3   3037
+    V2                    2.9   3001
+    V2                    2.4   3000
+    V2                    2.1   2987
+    V2                    2.2   2907
+    V2                    2.7   2901
+    V2                    2.6   2894
+    V2                    3.0   1591
+    V2                    2.0   1525
+    V1                    2.6    925
+    V1                    2.1    890
+    V1                    2.2    879
+    V1                    2.5    878
+  (lead 17 took 5 s)
