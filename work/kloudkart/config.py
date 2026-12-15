@@ -37,3 +37,6 @@ def dataset_root(name: str) -> Path:
 # saving, so local Accra time and UTC are the same clock. Fixing it here means
 # timestamps convert and display the same on every machine.
 SESSION_TIME_ZONE = "UTC"
+# Where checks and jobs save their output (inside the mounted work/ folder,
+# so the files land in the repo as evidence). See kloudkart/reports.py.
+REPORTS_DIR = Path("/home/jovyan/work/reports")

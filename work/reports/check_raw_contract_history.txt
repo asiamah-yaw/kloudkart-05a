@@ -1,0 +1,30 @@
+# check_raw_contract on dataset 'history'
+# started 2026-12-15 10:57:52 UTC
+# script and arguments: /home/jovyan/work/checks/check_raw_contract.py --dataset history
+# Spark 4.1.2
+
+Raw contract check of /home/jovyan/data/history
+PASS  clickstream: every Parquet file matches exactly one expected schema
+PASS  CLICKSTREAM_OLD: 30 file(s), all under '/year='
+PASS  CLICKSTREAM_OLD: Spark read 35,338,244 rows; the footers say 35,338,244
+PASS  CLICKSTREAM_OLD: 'year' from the folder name parsed on every row (0 failed)
+PASS  CLICKSTREAM_OLD: 'month' from the folder name parsed on every row (0 failed)
+PASS  CLICKSTREAM_NEW: 9,199 file(s), all under '/ingest_date='
+PASS  CLICKSTREAM_NEW: Spark read 72,585,144 rows; the footers say 72,585,144
+PASS  CLICKSTREAM_NEW: 'ingest_date' from the folder name parsed on every row (0 failed)
+PASS  orders: every Parquet file matches exactly one expected schema
+PASS  ORDERS_V1: 9 file(s), all under '/export_date='
+PASS  ORDERS_V1: Spark read 1,594,772 rows; the footers say 1,594,772
+PASS  ORDERS_V1: 'export_date' from the folder name parsed on every row (0 failed)
+PASS  ORDERS_V2: 16 file(s), all under '/export_date='
+PASS  ORDERS_V2: Spark read 3,715,518 rows; the footers say 3,715,518
+PASS  ORDERS_V2: 'export_date' from the folder name parsed on every row (0 failed)
+PASS  reference: every Parquet file matches exactly one expected schema
+PASS  PRODUCTS: 1 file(s), all under '/reference/'
+PASS  PRODUCTS: Spark read 1,200 rows; the footers say 1,200
+PASS  PROMOTIONS: 74 rows read from 74 data lines
+PASS  PROMOTIONS: 0 lines did not fit the schema
+PASS  CORRECTIONS: 1,891 rows read from 1,891 data lines
+PASS  CORRECTIONS: 0 lines did not fit the schema
+
+All checks passed.
