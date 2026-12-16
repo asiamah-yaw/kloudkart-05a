@@ -17,3 +17,8 @@
 2026-12-16 11:52:34 UTC  check_curated history  exit 0  179 s
 2026-12-16 11:53:28 UTC  export_reference_figures history  exit 0  53 s
 2026-12-16 11:53:50 UTC  table_state history  exit 0  23 s
+
+# DuckDB alternative on the full history (M2), watched
+2026-12-16 12:02:32 UTC  export_reference_figures history (LF)  exit 0  38 s
+2026-12-16 12:20:08 UTC  measure_duckdb history  exit 0  1056 s
+2026-12-16 12:38:43 UTC  measure_duckdb history (rerun, machine kept awake)  exit 0  335 s

@@ -18,6 +18,11 @@ program it watches.
   - After: exit code (-9 means killed by signal 9, which a shell shows as 137),
     the kill counter (memory.events oom_kill), memory.peak, and the program's
     peak memory from ru_maxrss, which the kernel keeps even for a killed one.
+  - Time is taken on a clock that stops while the machine is paused
+    (CLOCK_MONOTONIC: laptop asleep, virtual machine suspended) and checked
+    against two that do not: CLOCK_BOOTTIME and the wall clock, which WSL
+    resets from Windows after a pause. If they differ by more than 5 s, the
+    run was paused part way, its time is not valid, and the outcome says so.
 
 Standard library only, so it adds little to the memory it measures.
 """
@@ -33,6 +38,7 @@ from pathlib import Path
 
 CGROUP = Path("/sys/fs/cgroup")
 MIB = 2 ** 20
+PAUSE_TOLERANCE_SECONDS = 5
 SAMPLE_COLUMNS = ["seconds", "memory_current_mib", "anon_mib", "file_mib", "vm_rss_mib", "vm_hwm_mib", "written_mib"]
 
 
@@ -126,6 +132,7 @@ class Outcome:
     last_line: str
     folder_peaks: dict      # {name: highest size sampled}
     written: int            # bytes written, at the last sample
+    paused: float           # seconds the machine was paused during the run (0 when it ran straight through)
 
 
 def run(command, report, samples_path, interval=1.0, max_seconds=3600, folders=None):
@@ -133,6 +140,7 @@ def run(command, report, samples_path, interval=1.0, max_seconds=3600, folders=N
     folders = folders or {}
     lines = []
     started = time.monotonic()
+    started_boot, started_wall = time.clock_gettime(time.CLOCK_BOOTTIME), time.time()
     proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             errors="replace", preexec_fn=kill_me_first)
 
@@ -171,14 +179,23 @@ def run(command, report, samples_path, interval=1.0, max_seconds=3600, folders=N
             time.sleep(interval)
     exit_code = proc.wait()
     seconds = time.monotonic() - started
+    paused = max(0.0, time.clock_gettime(time.CLOCK_BOOTTIME) - started_boot - seconds,
+                 time.time() - started_wall - seconds)
     reader.join(timeout=10)
     return Outcome(exit_code, seconds, oom_kills(), int(read_value("memory.peak")),
                    resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss * 1024,  # Linux reports KiB
-                   highest, file_then, last, stopped, lines[-1] if lines else "", peaks, written or 0)
+                   highest, file_then, last, stopped, lines[-1] if lines else "", peaks, written or 0, paused)
 
 
 def verdict(outcome, finished_ok, max_minutes):
-    """One phrase for how the program ended."""
+    """One phrase for how the program ended; a run paused part way is marked as having no valid time."""
+    ended = _ending(outcome, finished_ok, max_minutes)
+    if outcome.paused > PAUSE_TOLERANCE_SECONDS:
+        ended += f" (machine paused {outcome.paused:,.0f} s during the run: its time is not valid)"
+    return ended
+
+
+def _ending(outcome, finished_ok, max_minutes):
     if outcome.stopped:
         return f"stopped by the watcher after {max_minutes:g} min"
     if outcome.exit_code == 0 and finished_ok:
@@ -194,7 +211,8 @@ def report_ending(report, outcome, ended, who):
     report.line(f"  outcome                         {ended}")
     report.line(f"  exit code                       {outcome.exit_code} (a shell shows a kill by signal 9 as 137)")
     report.line(f"  out-of-memory kills             {outcome.kills} (memory.events oom_kill)")
-    report.line(f"  time                            {outcome.seconds:,.1f} s")
+    report.line(f"  time                            {outcome.seconds:,.1f} s while the machine ran"
+                f" (paused {outcome.paused:,.0f} s)")
     report.line(f"  last line it printed            {outcome.last_line or '(none)'}")
     report.line("\n== Memory (MiB; the container limit is 2,048 MiB with no swap)")
     report.line(f"  {who + ' peak memory (ru_maxrss)':<32}{mib(outcome.peak_rss):,}  (memory {who} process really held)")
