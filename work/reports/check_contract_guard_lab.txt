@@ -1,31 +1,37 @@
 # check_contract_guard on dataset 'lab'
-# started 2026-12-16 08:57:00 UTC
+# started 2026-12-16 15:19:30 UTC
 # script and arguments: /home/jovyan/work/checks/check_contract_guard.py
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory
 
-Source (read only): /home/jovyan/data/history/orders/export_date=2024-11-02/part-00000.parquet
-Temporary folder: /tmp/kk_contract_guard_kl4pt0du
+Sources (read only): /home/jovyan/data/history/orders/export_date=2024-11-02/part-00000.parquet; /home/jovyan/data/history/corrections/finance_corrections.csv
+Temporary folder: /tmp/kk_contract_guard_kgzqtw5d
 
   PASS   0. copies written to the temporary folder
          6 case folders
   PASS   1. unchanged copy accepted (control)
          accepted as {'ORDERS_V1': 1}
   PASS   2. renamed column (customer_id -> customer_ref) stops the read
-         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kl4pt0du/renamed/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_ref bigint, product_id int, quantity int, unit_price_ghs decimal(12,2), discount_ghs decimal(1
+         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kgzqtw5d/renamed/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_ref bigint, product_id int, quantity int, unit_price_ghs decimal(12,2), discount_ghs decimal(1
   PASS   3. dropped column (discount_ghs) stops the read
-         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kl4pt0du/dropped/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_id bigint, product_id int, quantity int, unit_price_ghs decimal(12,2), promo_code string, orde
+         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kgzqtw5d/dropped/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_id bigint, product_id int, quantity int, unit_price_ghs decimal(12,2), promo_code string, orde
   PASS   4. changed type (quantity: whole numbers -> decimals) stops the read
-         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kl4pt0du/retyped/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_id bigint, product_id int, quantity double, unit_price_ghs decimal(12,2), discount_ghs decimal
+         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kgzqtw5d/retyped/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_id bigint, product_id int, quantity double, unit_price_ghs decimal(12,2), discount_ghs decimal
   PASS   5. a CSV dropped beside the exports stops the read
-         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kl4pt0du/stray_csv/orders/export_date=2024-11-02/orders_extra.csv is not a Parquet file; only Parquet exports belong in /tmp/kk_contract_guard_kl4pt0du/stray_csv/orders
+         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kgzqtw5d/stray_csv/orders/export_date=2024-11-02/orders_extra.csv is not a Parquet file; only Parquet exports belong in /tmp/kk_contract_guard_kgzqtw5d/stray_csv/orders
   PASS   6. a Parquet file in an unexpected folder (new_export/) stops the read
-         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kl4pt0du/misplaced/orders/new_export/part-0.parquet sits in 'new_export', which is not an expected folder (export_date=\d{4}-\d{2}-\d{2})
+         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kgzqtw5d/misplaced/orders/new_export/part-0.parquet sits in 'new_export', which is not an expected folder (export_date=\d{4}-\d{2}-\d{2})
   PASS   7. without the guard, Spark fills the renamed column with nulls silently
          read 152,021 rows with no error; customer_id is null in 152,021 of them
-  PASS   8. temporary folder removed
-         /tmp/kk_contract_guard_kl4pt0du exists: False
-  PASS   9. raw file unchanged (SHA-256 before = after)
-         SHA-256 d2873e79646a36c9…
+  PASS   8. Finance's list: unchanged copy reads as before (control)
+         read 1,891 rows
+  PASS   9. Finance's list with reason renamed (why) stops the read
+         stopped: An error occurred while calling o106.count. : org.apache.spark.SparkException: [FAILED_READ_FILE.NO_HINT] Encountered error while reading file file:///tmp/kk_contract_guard_kgzqtw5d/finance_renamed/corrections/finance_corrections.csv. SQLSTATE: KD001 at org.apache.spark.sql.errors.QueryExecutionErro
+  PASS   10. Finance's list without reason stops the read
+         stopped: An error occurred while calling o128.count. : org.apache.spark.SparkException: [FAILED_READ_FILE.NO_HINT] Encountered error while reading file file:///tmp/kk_contract_guard_kgzqtw5d/finance_dropped/corrections/finance_corrections.csv. SQLSTATE: KD001 at org.apache.spark.sql.errors.QueryExecutionErro
+  PASS   11. temporary folder removed
+         /tmp/kk_contract_guard_kgzqtw5d exists: False
+  PASS   12. raw files unchanged (SHA-256 before = after)
+         part-00000.parquet d2873e79646a36c9…; finance_corrections.csv 117839b46f3729ee…
 
 All checks passed

@@ -1,4 +1,4 @@
-"""Names and layouts of the curated Iceberg tables, and how to find their snapshots, defined once (DR-08, DR-27, DR-28, DR-29, DR-31, DR-36).
+"""Names and layouts of the curated Iceberg tables, and how to find their snapshots, defined once (DR-08, DR-27, DR-28, DR-29, DR-31, DR-36, DR-37).
 
 The dev copy builds into lake.kk_dev and lake.ops_dev, the full history into
 lake.kk and lake.ops, so building or testing on dev never touches the tables
@@ -237,3 +237,22 @@ def tag_snapshot(spark, table, name):
     row = spark.sql(f"SELECT snapshot_id, max_reference_age_in_ms FROM {table}.refs "
                     f"WHERE name = '{name}' AND type = 'TAG'").first()
     return (row["snapshot_id"], row["max_reference_age_in_ms"]) if row else (None, None)
+
+
+def add_column(spark, table, name, sql_type, comment):
+    """Add a nullable column in place (DR-37): a metadata change only, existing rows read it as NULL, no snapshot made."""
+    spark.sql(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type} COMMENT '{comment}'")
+
+
+def snapshot_summary(spark, table, snapshot_id):
+    """{key: value} Iceberg recorded for one snapshot: what that write added, removed and changed."""
+    row = spark.sql(f"SELECT summary FROM {table}.snapshots WHERE snapshot_id = {snapshot_id}").first()
+    return dict(row["summary"]) if row else {}
+
+
+def partitions_at(spark, table, version=None):
+    """{data file path: first partition value} of the table's data files now, or at a version (snapshot id or tag)."""
+    at = "" if version is None else (f" VERSION AS OF {version}" if isinstance(version, int)
+                                     else f" VERSION AS OF '{version}'")
+    return {row["file_path"]: row["partition"][0]
+            for row in spark.sql(f"SELECT file_path, partition FROM {table}.files{at}").collect()}

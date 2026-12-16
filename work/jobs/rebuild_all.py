@@ -8,8 +8,9 @@ Stages, in order (built and tested one at a time):
      line, app order times corrected from their purchase events, settled and
      bulk-account flags (kloudkart/clean_orders.py); needs stage 2's events
   4. corrections: Finance's list applied to the order lines as its own commit,
-     so the snapshot before it shows the discounts as recorded
-     (kloudkart/corrections.py); needs stage 3's order lines
+     so the snapshot before it shows the discounts as recorded; each corrected
+     line also gets Finance's reason (DR-37), and a correction without a
+     reason stops the run (kloudkart/corrections.py); needs stage 3's order lines
 
 Every raw row is accounted for: the run stops unless, for every source, raw
 rows = curated (or applied) rows + rejected rows. Counts go to
@@ -75,7 +76,8 @@ def build_order_lines(report, spark, root, tables, run):
     v1, v2 = orders["ORDERS_V1"], orders["ORDERS_V2"]
     run.count(clean_orders.SOURCE, "raw", v1.count() + v2.count())
     curated, rejected = clean_orders.clean(v1, v2, spark.table(tables.events), run.run_id)
-    tbl.replace_table(spark, curated, tables.order_lines, tbl.PARTITIONS["order_lines"])
+    tbl.replace_table(spark, corrections.with_reason_column(curated), tables.order_lines,
+                      tbl.PARTITIONS["order_lines"])
     rejects.replace_source(rejected, tables.rejected, clean_orders.SOURCE)
     written_table = spark.table(tables.order_lines)
     run.count(clean_orders.SOURCE, "curated", written_table.count())
@@ -103,6 +105,7 @@ def apply_corrections(report, spark, root, tables, run):
     # does not read the table it is writing (Spark 4.1 cannot plan that).
     applicable = applicable.localCheckpoint()
     rejected = rejected.localCheckpoint()
+    corrections.require_reasons(applicable)
     to_apply = applicable.count()
     total_discount = F.sum("discount_ghs").alias("discount")
     before_snapshot, _ = tbl.latest_snapshot(spark, tables.order_lines)
@@ -111,16 +114,20 @@ def apply_corrections(report, spark, root, tables, run):
     after_snapshot, _ = tbl.latest_snapshot(spark, tables.order_lines)
     rejects.replace_source(rejected, tables.rejected, corrections.SOURCE)
     lines = spark.table(tables.order_lines)
-    applied = (lines.join(applicable, corrections.KEY)
-               .filter(F.col("discount_ghs") == F.col("correct_discount_ghs")).count())
+    carried = lines.join(applicable, corrections.KEY)
+    applied = carried.filter(F.col("discount_ghs") == F.col("correct_discount_ghs")).count()
     if applied != to_apply:
         raise ValueError(f"{to_apply:,} corrections were to be applied but {applied:,} lines carry them.")
+    with_reason = carried.filter(F.col(corrections.REASON) == F.col("reason")).count()
+    if with_reason != to_apply:
+        raise ValueError(f"{to_apply:,} corrections were to be applied but {with_reason:,} lines carry their reason.")
     discount_after = lines.agg(total_discount).first()["discount"]
     run.count(corrections.SOURCE, "curated", applied)
     record_rejected(spark, tables, run, corrections.SOURCE)
     read, done, left = run.check(corrections.SOURCE)
     number(report, "corrections: rows in Finance's list", read)
     number(report, "corrections: applied, one per order line (DR-26)", done)
+    number(report, "corrections: applied lines carrying Finance's reason (DR-37)", with_reason)
     number(report, f"corrections: rows rejected to {tables.rejected}", left)
     report.line(f"  order_lines snapshot before corrections: {before_snapshot}")
     report.line(f"  order_lines snapshot after corrections:  {after_snapshot}")

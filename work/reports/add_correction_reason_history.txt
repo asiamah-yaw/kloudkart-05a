@@ -1,0 +1,59 @@
+# add_correction_reason on dataset 'history'
+# started 2026-12-16 15:30:41 UTC
+# script and arguments: /home/jovyan/work/jobs/add_correction_reason.py --dataset history
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Finance's reason added to the corrected lines of lake.kk.order_lines, in place (M2, DR-37); run bbab1183945e4a19a7ec998b5e3721ca
+
+== 1. Finance's file
+  rows in Finance's list                                                    1,891
+  corrections to apply, one per order line (DR-26)                          1,884
+    reason 'promo discount not recorded on app orders': 1,884 lines
+    not applied, correction_order_not_found: 5 rows (their lines get no reason)
+    not applied, duplicate_correction: 2 rows (their lines get no reason)
+PASS  every correction to apply has a reason (0 missing or blank)
+
+== 2. Before states kept for an auditor
+  tag before_corrections_2031813884942946252: snapshot 2031813884942946252, kept forever
+PASS  tag before_corrections_2031813884942946252 exists and is kept until dropped
+  tag pre_m2_correction_reason: snapshot 932217557208018151, kept forever
+PASS  tag pre_m2_correction_reason exists and is kept until dropped
+
+== 3. Column correction_reason
+PASS  correction_reason added
+PASS  current snapshot unchanged by the column (932217557208018151): no data rewritten
+PASS  every row reads NULL before the reasons are written (0 not NULL)
+
+== 4. Reasons written (corrections.apply: discount and reason from the same correction)
+  snapshot 932217557208018151 -> 4177103466077199986; what Iceberg recorded for this write:
+    changed-partition-count: 1
+    added-data-files: 1
+    deleted-data-files: 1
+    added-records: 233853
+    deleted-records: 233853
+    added-files-size: 4551581
+    removed-files-size: 4548394
+    total-records: 5089479
+    total-data-files: 24
+    months of the files replaced: ['2026-03']; of the files written: ['2026-03']
+PASS  the write changed exactly one partition
+PASS  only the corrected lines' month was rewritten (2026-03)
+PASS  no row added or lost (5,089,479 before, 5,089,479 after)
+PASS  no discount moved (total 113676706.20 GHS before, 113676706.20 GHS after)
+
+== 5. Result
+  lines carrying a reason                                                   1,884
+PASS  1,884 lines carry a reason, one per correction applied (1,884)
+PASS  a line has a reason exactly when it was corrected (0 not)
+PASS  every reason is its winning correction's, exactly as given (0 differ)
+  corrected lines' total discount: 0.00 GHS as recorded, 347582.51 GHS now (added by the corrections: 347582.51 GHS)
+  3 corrected lines, as recorded (snapshot 2031813884942946252) and now:
+    KK-2973013 line 1: discount 0.00 -> 115.00 GHS; reason 'promo discount not recorded on app orders'
+    KK-2973025 line 1: discount 0.00 -> 30.50 GHS; reason 'promo discount not recorded on app orders'
+    KK-2973071 line 1: discount 0.00 -> 33.50 GHS; reason 'promo discount not recorded on app orders'
+  an auditor's queries: SELECT order_id, line_no, discount_ghs, correction_reason FROM lake.kk.order_lines WHERE correction_reason IS NOT NULL;
+    and as recorded: SELECT order_id, line_no, discount_ghs FROM lake.kk.order_lines VERSION AS OF 'before_corrections_2031813884942946252'
+
+
+All checks passed

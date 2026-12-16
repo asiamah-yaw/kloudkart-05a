@@ -9,7 +9,8 @@ What it tries (each with the same call the pipeline makes):
   2. replace one source's rejected rows, leaving other sources alone
      (rejects.ensure_table, rejects.replace_source, DR-28)
   3. MERGE corrections whose source was read from the same table, as their
-     own commit (corrections.prepare, localCheckpoint, corrections.apply, DR-31)
+     own commit, setting the discount and Finance's reason (corrections.prepare,
+     localCheckpoint, corrections.apply, DR-31, DR-37)
   4. find the newest snapshot and its parent (tables.latest_snapshot)
   5. read the table as it was before the MERGE (VERSION AS OF)
   6. replace one month of a month-partitioned table, leaving the other months
@@ -23,6 +24,10 @@ What it tries (each with the same call the pipeline makes):
   9. tag the snapshot from before the MERGE, after later writes, and read the
      table and its file list at that tag; tagging again changes nothing
      (tables.create_tag, tables.tag_snapshot, tables.files_by_spec as_of)
+ 10. add a column in place to a table without it: same snapshot, every row
+     NULL; then the corrections MERGE fills it on one line only, and the
+     write's summary shows one partition changed (tables.add_column,
+     corrections.apply, tables.snapshot_summary, DR-37)
 
 Safety:
   - It writes only in its own namespace, lake.smoke_test, and refuses to run
@@ -64,11 +69,12 @@ LINES = StructType([
     StructField("line_no", IntegerType()),
     StructField("order_ts", TimestampType()),
     StructField("discount_ghs", schemas.MONEY),
+    StructField(corrections.REASON, StringType()),
 ])
 LINE_ROWS = [
-    ("O1", 1, datetime(2025, 1, 5, 10, 0), Decimal("1.00")),
-    ("O1", 2, datetime(2025, 1, 5, 10, 0), Decimal("2.00")),
-    ("O2", 1, datetime(2025, 2, 10, 9, 30), Decimal("3.00")),
+    ("O1", 1, datetime(2025, 1, 5, 10, 0), Decimal("1.00"), None),
+    ("O1", 2, datetime(2025, 1, 5, 10, 0), Decimal("2.00"), None),
+    ("O2", 1, datetime(2025, 2, 10, 9, 30), Decimal("3.00"), None),
 ]
 # One correction that applies, the same one again (duplicate_correction),
 # and one for a line that does not exist (correction_order_not_found).
@@ -79,12 +85,20 @@ CORRECTION_ROWS = [
 ]
 # Step 6: January 2025 replaced by one new row; February's row must stay.
 JANUARY = ("2025-01-01 00:00:00", "2025-02-01 00:00:00")
-JANUARY_ROWS = [("O1", 9, datetime(2025, 1, 20, 12, 0), Decimal("9.00"))]
+JANUARY_ROWS = [("O1", 9, datetime(2025, 1, 20, 12, 0), Decimal("9.00"), None)]
 # Steps 7 and 8: the same change DR-36 makes to events, on this table's time column.
 LAYOUT_TABLE = f"{NAMESPACE}.layout"
 EARLIER_LAYOUT, NEW_LAYOUT = "months(order_ts)", "days(order_ts)"
 # Step 9: a tag kept forever on the snapshot before the MERGE.
 SMOKE_TAG = "smoke_before_merge"
+# Step 10: a table made without the reason column, which is then added in place.
+REASON_TABLE = f"{NAMESPACE}.reason_in_place"
+APPLICABLE = StructType([
+    StructField("order_id", StringType()),
+    StructField("line_no", IntegerType()),
+    StructField("correct_discount_ghs", schemas.MONEY),
+    StructField("reason", StringType()),
+])
 
 
 def guard():
@@ -115,7 +129,7 @@ def warehouse_folder(spark):
 
 def clean_up(spark):
     """Drop the smoke tables with their files, then the namespace. Safe when nothing is there."""
-    for table in (SMOKE.order_lines, SMOKE.rejected, LAYOUT_TABLE):
+    for table in (SMOKE.order_lines, SMOKE.rejected, LAYOUT_TABLE, REASON_TABLE):
         spark.sql(f"DROP TABLE IF EXISTS {table} PURGE")
     spark.sql(f"DROP NAMESPACE IF EXISTS {NAMESPACE}")
 
@@ -158,17 +172,18 @@ def step_merge(spark, state):
     corrections.apply(spark, applicable, SMOKE.order_lines)
     state["after"] = tbl.latest_snapshot(spark, SMOKE.order_lines)[0]
     rejects.replace_source(rejected, SMOKE.rejected, corrections.SOURCE)
-    discounts = {(r["order_id"], r["line_no"]): r["discount_ghs"]
+    discounts = {(r["order_id"], r["line_no"]): (r["discount_ghs"], r[corrections.REASON])
                  for r in spark.table(SMOKE.order_lines).collect()}
     reasons = {r["reason"]: r["count"] for r in spark.table(SMOKE.rejected)
                .filter(F.col("source") == corrections.SOURCE).groupBy("reason").count().collect()}
-    expected_discounts = {("O1", 1): Decimal("0.50"), ("O1", 2): Decimal("2.00"), ("O2", 1): Decimal("3.00")}
+    expected_discounts = {("O1", 1): (Decimal("0.50"), "smoke"), ("O1", 2): (Decimal("2.00"), None),
+                          ("O2", 1): (Decimal("3.00"), None)}
     expected_reasons = {"duplicate_correction": 1, "correction_order_not_found": 1}
     new_commit = state["after"] != state["before"]
-    shown = ", ".join(f"{o}/{n}={d}" for (o, n), d in sorted(discounts.items()))
+    shown = ", ".join(f"{o}/{n}={d} {r!r}" for (o, n), (d, r) in sorted(discounts.items()))
     return (discounts == expected_discounts and reasons == expected_reasons and new_commit), (
-        f"discounts {shown} (expected O1/1=0.50, others unchanged); rejected {reasons}; "
-        f"MERGE made its own commit: {new_commit}")
+        f"discounts and reasons {shown} (expected O1/1=0.50 'smoke', others unchanged with None); "
+        f"rejected {reasons}; MERGE made its own commit: {new_commit}")
 
 
 def step_snapshots(spark, state):
@@ -235,6 +250,27 @@ def step_tag(spark, state):
         f"O1/1 discount at the tag {then} (expected 1.00); rows in the tag's files {rows_then} (expected 3)")
 
 
+def step_reason_in_place(spark, state):
+    tbl.replace_table(spark, spark.createDataFrame(LINE_ROWS, LINES).drop(corrections.REASON), REASON_TABLE,
+                      tbl.PARTITIONS["order_lines"])
+    before = tbl.current_snapshot_id(spark, REASON_TABLE)
+    tbl.add_column(spark, REASON_TABLE, corrections.REASON, "STRING", corrections.REASON_COMMENT)
+    same = tbl.current_snapshot_id(spark, REASON_TABLE) == before
+    nulls = spark.table(REASON_TABLE).filter(F.col(corrections.REASON).isNull()).count()
+    fix = spark.createDataFrame([("O1", 1, Decimal("0.50"), "smoke reason")], APPLICABLE)
+    corrections.apply(spark, fix, REASON_TABLE)
+    summary = tbl.snapshot_summary(spark, REASON_TABLE, tbl.current_snapshot_id(spark, REASON_TABLE))
+    rows = {(r["order_id"], r["line_no"]): (r["discount_ghs"], r[corrections.REASON])
+            for r in spark.table(REASON_TABLE).collect()}
+    expected = {("O1", 1): (Decimal("0.50"), "smoke reason"), ("O1", 2): (Decimal("2.00"), None),
+                ("O2", 1): (Decimal("3.00"), None)}
+    changed = summary.get("changed-partition-count")
+    return same and nulls == 3 and rows == expected and changed == "1", (
+        f"snapshot unchanged by the column: {same}; rows NULL after adding it: {nulls} (expected 3); "
+        f"after the MERGE {rows == expected} (O1/1 0.50 'smoke reason', others None); "
+        f"partitions changed by the MERGE: {changed} (expected 1)")
+
+
 def step_cleanup(spark, state):
     clean_up(spark)
     namespaces = sorted(r[0] for r in spark.sql(f"SHOW NAMESPACES IN {tbl.CATALOG}").collect())
@@ -262,10 +298,12 @@ STEPS = [
     ("layout", "7. change month partitions to days in place, nothing rewritten", ["setup"], step_layout_change),
     ("layout_month", "8. replace one month across the two layouts, no row twice", ["layout"], step_layout_month),
     ("tag", "9. tag an earlier snapshot, read the table and its files at the tag", ["merge", "month"], step_tag),
+    ("reason", "10. add a column in place, then the corrections MERGE fills it on one line", ["setup"],
+     step_reason_in_place),
 ]
 FINAL_STEPS = [
-    ("cleanup", "10. smoke tables, files and namespace removed", [], step_cleanup),
-    ("untouched", "11. dev and history tables unchanged", [], step_untouched),
+    ("cleanup", "11. smoke tables, files and namespace removed", [], step_cleanup),
+    ("untouched", "12. dev and history tables unchanged", [], step_untouched),
 ]
 
 

@@ -25,3 +25,9 @@ def running_jobs():
                 found.add(" ".join(parts[position:]))
                 break
     return sorted(found)
+
+
+def others_running(script):
+    """The job commands running now apart from the given script's own (pass __file__)."""
+    own = JOBS_DIR + Path(script).name
+    return [job for job in running_jobs() if not job.startswith(own)]

@@ -9,6 +9,14 @@ months can be reprocessed one after another):
     (every row now was there at the rebuild, and every row then is there now);
   - every other month: the same number of rows now and at the rebuild.
 
+Rows are compared on every column both versions have. While the last full
+rebuild's version is older than a column added in place since (DR-37:
+correction_reason, added by jobs/add_correction_reason.py), that column is
+left out and the report names it and says why; the reasons themselves are
+checked by check_curated.py (DR-37). Once a full rebuild has written the
+column, both versions have it and every column is compared again, with no
+change to this script.
+
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/checks/check_month_equals_rebuild.py --dataset dev --month 2026-02
 Output is also saved to work/reports/check_month_equals_rebuild_<month>_<dataset>.txt.
@@ -55,6 +63,13 @@ def main():
                 now = spark.table(table)
                 then = spark.sql(f"SELECT * FROM {table} VERSION AS OF {at_rebuild}")
                 month = times.in_range(column, start, end)
+                shared = [c for c in now.columns if c in then.columns]
+                left_out = [c for c in now.columns + then.columns if c not in shared]
+                report.line(f"  {name}: rows compared on {'all ' if not left_out else ''}{len(shared)} columns"
+                            + (f"; left out, not in both versions: {', '.join(sorted(set(left_out)))} "
+                               "(added in place after the last full rebuild; checked by check_curated.py)"
+                               if left_out else ""))
+                now, then = now.select(*shared), then.select(*shared)
 
                 checks.run(f"{name}: changed since the last full rebuild (a reprocess was written)", lambda
                            current=current, at_rebuild=at_rebuild: (

@@ -32,3 +32,9 @@
 2026-12-16 13:49:03 UTC  query_recent_days history 90d (day partitions, repeat)  exit 0  93 s
 2026-12-16 13:50:37 UTC  query_recent_days history 7d (day partitions, repeat)  exit 0  64 s
 2026-12-16 14:46:32 UTC  compare_layouts history (A/B, tag pre_m1_month_layout)  exit 0  188 s
+2026-12-16 15:30:31 UTC  add_correction_reason history  exit 0  59 s
+2026-12-16 15:31:30 UTC  export_reference_figures history (after M2)  exit 0  39 s
+2026-12-16 15:32:09 UTC  reprocess_month history 2026-03 (with reasons)  exit 0  192 s
+2026-12-16 15:35:21 UTC  check_month_equals_rebuild history 2026-03  exit 0  138 s
+2026-12-16 15:37:39 UTC  check_curated history  exit 0  175 s
+2026-12-16 15:40:34 UTC  check_same_as_tag history order_lines (tag before rebuild)  exit 0  14 s

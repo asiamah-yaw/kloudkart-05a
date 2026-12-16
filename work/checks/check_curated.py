@@ -11,6 +11,11 @@ The snapshot before Finance's corrections (DR-31) is found from the run log:
 the order_lines snapshot current when the last full rebuild ended, and its
 parent. So month reprocesses written since (DR-30) cannot hide it.
 
+Finance's reasons (DR-37) are checked against the correction that won for
+each line (corrections.prepare, the same choice the pipeline makes): a line
+has a reason exactly when a correction was applied to it, and it is that
+correction's reason, exactly as Finance wrote it.
+
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/checks/check_curated.py --dataset dev
 Output is also saved to work/reports/check_curated_<dataset>.txt.
@@ -21,7 +26,7 @@ import traceback
 
 from pyspark.sql import functions as F
 
-from kloudkart import config, raw, rules, schemas, tables as tbl
+from kloudkart import config, corrections, raw, rules, tables as tbl
 from kloudkart.reports import Report, error_summary
 from kloudkart.session import get_spark
 
@@ -86,10 +91,14 @@ def order_checks(spark, tables, root):
 
 def correction_checks(spark, tables, root):
     """(decision, what is checked, function counting rows breaking it) for Finance's corrections in order_lines."""
-    corrections = (raw.read_corrections(spark, root).drop(schemas.CORRUPT_RECORD)
-                   .select("order_id", "line_no", "correct_discount_ghs").distinct())
+    finance = raw.strict(raw.read_corrections(spark, root), corrections.SOURCE_FILE)
+    given = finance.select("order_id", "line_no", "correct_discount_ghs").distinct()
     lines = spark.table(tables.order_lines)
-    key = ["order_id", "line_no"]
+    key = corrections.KEY
+    winners = (corrections.prepare(finance, lines, "check")[0]
+               .select(*key, F.col("reason").alias("winning_reason")))
+    reasons = lines.join(winners, key, "left")
+    reason = F.col(corrections.REASON)
 
     def recorded_discounts_kept():
         # The snapshot before the last full rebuild's corrections, found from the run log, so a
@@ -100,14 +109,18 @@ def correction_checks(spark, tables, root):
                              f"log, or its order_lines snapshot {after} has no parent.")
         # The same time-travel query the rebuild report gives an auditor.
         lines_before = spark.sql(f"SELECT * FROM {tables.order_lines} VERSION AS OF {before}")
-        return (lines_before.join(corrections, key)
+        return (lines_before.join(given, key)
                 .filter(F.col("discount_ghs") == F.col("correct_discount_ghs")).count())
 
     return [
         ("DR-26", "every corrected line carries Finance's discount",
-         lambda: lines.join(corrections, key).filter(F.col("discount_ghs") != F.col("correct_discount_ghs")).count()),
+         lambda: lines.join(given, key).filter(F.col("discount_ghs") != F.col("correct_discount_ghs")).count()),
         ("DR-31", "the snapshot before the last full rebuild's corrections still holds the recorded discounts",
          recorded_discounts_kept),
+        ("DR-37", "a line has a reason exactly when a correction was applied to it",
+         lambda: reasons.filter(reason.isNotNull() != F.col("winning_reason").isNotNull()).count()),
+        ("DR-37", "a corrected line's reason is its correction's, exactly as Finance wrote it",
+         lambda: reasons.filter(reason != F.col("winning_reason")).count()),
     ]
 
 

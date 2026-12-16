@@ -14,16 +14,24 @@ folder outside them:
      the files found on disk, not what Spark manages to read;
   7. what the guard prevents: Spark reading the renamed copy directly with the
      explicit schema returns a column of nulls and no error.
+Then Finance's correction list (DR-37: the reason column must never be read
+as NULL by mistake), on copies in the same temporary folder:
+  8. an unchanged copy reads as before (the control);
+  9. a copy with the reason column renamed, and 10. one without the reason
+     column: reading it the pipeline's way (raw.read_corrections, then
+     raw.strict) must stop.
 
-Every stop must name the offending file. The raw file is only read: its
-SHA-256 is compared before and after. The temporary folder is removed at the
-end, even after a failure, and checked gone. Each case runs on its own: one
-that crashes is reported as ERROR and the others still run.
+Every stop of the contract check must name the offending file. The raw files
+are only read: their SHA-256 is compared before and after. The temporary
+folder is removed at the end, even after a failure, and checked gone. Each
+case runs on its own: one that crashes is reported as ERROR and the others
+still run.
 
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/checks/check_contract_guard.py
 Output is also saved to work/reports/check_contract_guard_lab.txt.
 """
+import csv
 import hashlib
 import shutil
 import sys
@@ -34,7 +42,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from pyspark.sql import functions as F
 
-from kloudkart import config, contracts, raw
+from kloudkart import config, contracts, corrections, raw
 from kloudkart.checklist import Checklist
 from kloudkart.reports import Report
 from kloudkart.session import get_spark
@@ -43,6 +51,7 @@ RENAMED_FROM, RENAMED_TO = "customer_id", "customer_ref"
 DROPPED = "discount_ghs"
 RETYPED = "quantity"
 UNEXPECTED_FOLDER = "new_export"
+FINANCE_COLUMN, FINANCE_RENAMED_TO = "reason", "why"
 
 
 def sha256(path):
@@ -96,6 +105,50 @@ def prepare_cases(scratch, source):
     return cases
 
 
+def finance_file():
+    """Finance's correction list of the full history (read only)."""
+    return config.dataset_root("history") / config.CORRECTIONS_FILE
+
+
+def prepare_finance_cases(scratch, source):
+    """Copies of Finance's list, unchanged, with the reason column renamed, and without it: {case: dataset root}."""
+    with open(source, newline="", encoding="utf-8") as handle:
+        rows = list(csv.reader(handle))
+    header, at = rows[0], rows[0].index(FINANCE_COLUMN)
+    versions = {
+        "finance_unchanged": rows,
+        "finance_renamed": [[FINANCE_RENAMED_TO if i == at else name for i, name in enumerate(header)]] + rows[1:],
+        "finance_dropped": [row[:at] + row[at + 1:] for row in rows],
+    }
+    roots = {}
+    for case, content in versions.items():
+        path = scratch / case / config.CORRECTIONS_FILE
+        path.parent.mkdir(parents=True)
+        with open(path, "w", newline="", encoding="utf-8") as handle:
+            csv.writer(handle, lineterminator="\n").writerows(content)
+        roots[case] = scratch / case
+    return roots
+
+
+def read_finance(spark, root):
+    """Finance's list read the pipeline's way; returns the row count."""
+    return raw.strict(raw.read_corrections(spark, root), corrections.SOURCE_FILE).count()
+
+
+def expect_finance_read(spark, root):
+    rows = read_finance(spark, root)
+    return rows > 0, f"read {rows:,} rows"
+
+
+def expect_finance_stopped(spark, root):
+    """Reading the changed list must raise; it must not return rows with a NULL reason."""
+    try:
+        rows = read_finance(spark, root)
+    except Exception as error:
+        return True, "stopped: " + " ".join(str(error).split())[:300]
+    return False, f"NOT stopped: {rows:,} rows read"
+
+
 def expect_accepted(base):
     """The contract check accepts the unchanged copy as exactly one known version: (passed, detail, version)."""
     groups = contracts.classify(base, raw.ORDER_SHAPES)
@@ -125,11 +178,11 @@ def unguarded_read(spark, base, path, shape):
 
 def main():
     spark = get_spark("check_contract_guard")
-    source = first_order_export()
-    fingerprint_before = sha256(source)
+    source, finance = first_order_export(), finance_file()
+    fingerprints_before = {path: sha256(path) for path in (source, finance)}
     scratch = Path(tempfile.mkdtemp(prefix="kk_contract_guard_"))
     with Report("check_contract_guard", "lab", spark.version) as report:
-        report.line(f"Source (read only): {source}")
+        report.line(f"Sources (read only): {source}; {finance}")
         report.line(f"Temporary folder: {scratch}\n")
         checks = Checklist(report)
         try:
@@ -154,11 +207,20 @@ def main():
                            lambda: expect_stopped(*cases["misplaced"]))
                 checks.run("7. without the guard, Spark fills the renamed column with nulls silently",
                            lambda: unguarded_read(spark, *cases["renamed"], version.get("shape")))
+            roots = {}
+            if checks.run("8. Finance's list: unchanged copy reads as before (control)",
+                          lambda: (roots.update(prepare_finance_cases(scratch, finance))
+                                   or expect_finance_read(spark, roots["finance_unchanged"]))):
+                checks.run(f"9. Finance's list with {FINANCE_COLUMN} renamed ({FINANCE_RENAMED_TO}) stops the read",
+                           lambda: expect_finance_stopped(spark, roots["finance_renamed"]))
+                checks.run(f"10. Finance's list without {FINANCE_COLUMN} stops the read",
+                           lambda: expect_finance_stopped(spark, roots["finance_dropped"]))
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
-            checks.run("8. temporary folder removed", lambda: (not scratch.exists(), f"{scratch} exists: {scratch.exists()}"))
-            checks.run("9. raw file unchanged (SHA-256 before = after)", lambda: (
-                (after := sha256(source)) == fingerprint_before, f"SHA-256 {after[:16]}…"))
+            checks.run("11. temporary folder removed", lambda: (not scratch.exists(), f"{scratch} exists: {scratch.exists()}"))
+            checks.run("12. raw files unchanged (SHA-256 before = after)", lambda: (
+                all(sha256(path) == digest for path, digest in fingerprints_before.items()),
+                "; ".join(f"{path.name} {sha256(path)[:16]}…" for path in fingerprints_before)))
         checks.summary()
     spark.stop()
     sys.exit(checks.exit_code)

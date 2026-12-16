@@ -23,19 +23,11 @@ Output is also saved to work/reports/evolve_layout_<dataset>.txt.
 """
 import argparse
 import sys
-from pathlib import Path
 
 from kloudkart import config, guards, tables as tbl
 from kloudkart.checklist import Checklist
 from kloudkart.reports import Report
 from kloudkart.session import get_spark
-
-THIS_JOB = guards.JOBS_DIR + Path(__file__).name
-
-
-def others_running():
-    """Pipeline jobs running now, apart from this one."""
-    return [job for job in guards.running_jobs() if not job.startswith(THIS_JOB)]
 
 
 def state(spark, table):
@@ -75,7 +67,7 @@ def main():
     parser.add_argument("--dataset", choices=sorted(config.DATASETS), required=True)
     args = parser.parse_args()
 
-    busy = others_running()
+    busy = guards.others_running(__file__)
     if busy:
         sys.exit("Another pipeline job is running; wait for it to finish:\n  " + "\n  ".join(busy))
     spark = get_spark("evolve_layout")

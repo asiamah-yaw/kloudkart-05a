@@ -1,8 +1,10 @@
 """Reprocess one month on its own: that month of the curated events and order lines, rebuilt from the raw exports (DR-30).
 
 The same cleaning functions as the full rebuild, on only the raw files that can
-hold the month's rows, then one atomic overwrite of that month's partition in
-each table: every other month is untouched.
+hold the month's rows, then one atomic overwrite of that month's rows in each
+table, replaced by time range: for events that is the month's day partitions
+(DR-36) or, for a month still in the older layout, its month partition; for
+order lines its month partition. Every other month is untouched.
 
 What is read, and why:
   - clickstream: old-storefront folders for the month and the next month, and
@@ -13,13 +15,16 @@ What is read, and why:
     export, and the newest copy of a line must win (DR-18);
   - the curated purchase events from a day before the month to a day after it,
     for the app time correction (DR-20 moves an order at most 62 minutes);
-  - Finance's corrections, applied to the month's lines in the same write.
+  - Finance's corrections, applied to the month's lines in the same write,
+    each corrected line with Finance's reason (DR-37); a correction without a
+    reason stops the run.
 
 Not rewritten: the rejected-rows table and ops.reconciliation, which belong to
 the full rebuild. The month's rejected rows are counted by reason and compared
 with the rejected table. check_month_equals_rebuild.py then proves the month
 equals what the full rebuild wrote. The curated tables must exist: the full
-rebuild comes first.
+rebuild comes first, and order_lines must have its reason column (written by
+the rebuild, or added in place by jobs/add_correction_reason.py).
 
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/jobs/reprocess_month.py --dataset dev --month 2026-02
@@ -75,7 +80,7 @@ def compare_rejected(report, label, computed, recorded):
 
 
 def reprocess_events(report, spark, root, tables, run, start, end):
-    """The month's events: read, cleaned with the rebuild's functions, written over the month's partition."""
+    """The month's events: read, cleaned with the rebuild's functions, written over the month's rows."""
     clicks = raw.read_clickstream(spark, root, keep=folders_for(start, end))
     parts = [convert(clicks[name]) for name, convert in (("CLICKSTREAM_OLD", clean_events.from_old),
                                                          ("CLICKSTREAM_NEW", clean_events.from_new))
@@ -94,7 +99,7 @@ def reprocess_events(report, spark, root, tables, run, start, end):
 
 
 def reprocess_order_lines(report, spark, root, tables, run, start, end):
-    """The month's order lines: read, cleaned, corrected, written over the month's partition."""
+    """The month's order lines: read, cleaned, corrected with Finance's amounts and reasons, written over the month's rows."""
     orders = raw.read_orders(spark, root)
     day = timedelta(days=1)
     nearby_events = spark.table(tables.events).filter(times.in_range("event_ts", start - day, end + day))
@@ -102,15 +107,17 @@ def reprocess_order_lines(report, spark, root, tables, run, start, end):
     month_lines = curated.filter(times.in_range("order_ts", start, end))
     finance = raw.strict(raw.read_corrections(spark, root), corrections.SOURCE_FILE)
     applicable, _ = corrections.prepare(finance, month_lines, run.run_id)
-    corrected = (month_lines.join(applicable.select(*corrections.KEY, "correct_discount_ghs"), corrections.KEY, "left")
-                 .withColumn("discount_ghs", F.coalesce(F.col("correct_discount_ghs"), F.col("discount_ghs")))
-                 .select(*clean_orders.COLUMNS))
-    corrected.writeTo(tables.order_lines).overwrite(times.in_range("order_ts", start, end))
+    corrections.require_reasons(applicable)
+    corrections.applied(month_lines, applicable).writeTo(tables.order_lines).overwrite(
+        times.in_range("order_ts", start, end))
     number(report, "order lines: raw rows read (every export)",
            orders["ORDERS_V1"].count() + orders["ORDERS_V2"].count())
     number(report, f"order lines: rows written over the month in {tables.order_lines}",
            spark.table(tables.order_lines).filter(times.in_range("order_ts", start, end)).count())
     number(report, "order lines: Finance's corrections applied in the month", applicable.count())
+    number(report, "order lines: lines of the month carrying Finance's reason (DR-37)",
+           spark.table(tables.order_lines).filter(times.in_range("order_ts", start, end)
+                                                  & F.col(corrections.REASON).isNotNull()).count())
     # Rejected order lines carry their recorded time; compare on that, as the rejected table does.
     recorded = rejected_in_month(spark.table(tables.rejected).filter(F.col("source") == clean_orders.SOURCE),
                                  "order_ts_recorded", start, end)
@@ -135,6 +142,10 @@ def main():
         spark.stop()
         sys.exit(f"Not found: {', '.join(absent)}. Build the tables first: "
                  f"work/jobs/rebuild_all.py --dataset {args.dataset}")
+    if corrections.REASON not in spark.table(tables.order_lines).columns:
+        spark.stop()
+        sys.exit(f"{tables.order_lines} has no {corrections.REASON} column yet. Add it first: "
+                 f"work/jobs/add_correction_reason.py --dataset {args.dataset}")
     ensure_tables(spark, tables)
     run = Run(spark, tables, "reprocess", args.dataset, " ".join(sys.argv[1:]))
 

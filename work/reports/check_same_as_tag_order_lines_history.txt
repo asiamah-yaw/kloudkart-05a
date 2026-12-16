@@ -1,0 +1,11 @@
+# check_same_as_tag_order_lines on dataset 'history'
+# started 2026-12-16 15:40:45 UTC
+# script and arguments: /home/jovyan/work/checks/check_same_as_tag.py --dataset history --table order_lines --tag m2_before_rebuild --tag-now
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Tag m2_before_rebuild on lake.kk.order_lines: snapshot 151317179270770157 (current 151317179270770157), kept forever
+PASS  tag m2_before_rebuild names the current snapshot
+
+
+All checks passed
