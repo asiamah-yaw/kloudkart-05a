@@ -1,0 +1,166 @@
+"""Prove the raw-file contract check stops a changed export (drill 2), without touching the raw exports.
+
+Drill 2 drops a new export with one column changed beside the history. The
+pipeline must stop loudly, never read it with nulls in the changed column or
+skip it without a word. The rules forbid adding a file to the generator's
+folders, so this check works on copies of one real export in a temporary
+folder outside them:
+
+  1. an unchanged copy: the contract check must accept it (the control);
+  2. a copy with one column renamed, 3. one with a column dropped, and
+     4. one with a column's type changed: the contract check must stop each;
+  5. a CSV file dropped beside an unchanged copy, and 6. an unchanged copy in
+     a folder with an unexpected name: the check must stop each too, judging
+     the files found on disk, not what Spark manages to read;
+  7. what the guard prevents: Spark reading the renamed copy directly with the
+     explicit schema returns a column of nulls and no error.
+
+Every stop must name the offending file. The raw file is only read: its
+SHA-256 is compared before and after. The temporary folder is removed at the
+end, even after a failure, and checked gone.
+
+Run:
+    docker compose exec spark spark-submit /home/jovyan/work/checks/check_contract_guard.py
+Output is also saved to work/reports/check_contract_guard_lab.txt.
+"""
+import hashlib
+import shutil
+import sys
+import tempfile
+import traceback
+from pathlib import Path
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+from pyspark.sql import functions as F
+
+from kloudkart import config, contracts, raw
+from kloudkart.reports import Report, error_summary
+from kloudkart.session import get_spark
+
+RENAMED_FROM, RENAMED_TO = "customer_id", "customer_ref"
+DROPPED = "discount_ghs"
+RETYPED = "quantity"
+UNEXPECTED_FOLDER = "new_export"
+
+
+def sha256(path):
+    """The file's SHA-256, read in blocks."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def first_order_export():
+    """The first order export file of the full history (read only)."""
+    files = sorted((config.dataset_root("history") / config.ORDERS_DIR).rglob("*.parquet"))
+    if not files:
+        raise FileNotFoundError("No order export files found in the history copy.")
+    return files[0]
+
+
+def changed_columns(table):
+    """{case name: table} for the unchanged copy and the three copies with a changed column."""
+    names = table.column_names
+    retyped_at = names.index(RETYPED)
+    return {
+        "unchanged": table,
+        "renamed": table.rename_columns([RENAMED_TO if n == RENAMED_FROM else n for n in names]),
+        "dropped": table.drop_columns([DROPPED]),
+        "retyped": table.set_column(retyped_at, RETYPED, table.column(RETYPED).cast(pa.float64())),
+    }
+
+
+def write_case(scratch, case, table, folder_name):
+    """Write a table as orders/<folder_name>/part-0.parquet under its own case folder; return (source folder, file)."""
+    folder = scratch / case / config.ORDERS_DIR / folder_name
+    folder.mkdir(parents=True)
+    path = folder / "part-0.parquet"
+    pq.write_table(table, path)
+    return folder.parent, path
+
+
+def expect_accepted(base):
+    """Case 1: the contract check accepts the unchanged copy as exactly one known version."""
+    groups = contracts.classify(base, raw.ORDER_SHAPES)
+    matched = {name: len(group["files"]) for name, group in groups.items() if group["files"]}
+    return sum(matched.values()) == 1, f"accepted as {matched}", next(iter(matched), None)
+
+
+def expect_stopped(base, path):
+    """The contract check stops, and its message names the offending file."""
+    try:
+        contracts.classify(base, raw.ORDER_SHAPES)
+    except contracts.ContractError as error:
+        first_problem = " ".join(str(error).split())[:300]
+        return str(path) in str(error), f"stopped: {first_problem}"
+    return False, "NOT stopped: the file was accepted"
+
+
+def unguarded_read(spark, base, path, shape):
+    """Spark alone, given the explicit schema, reads the renamed copy without complaint."""
+    frame = raw.read_files(spark, base, raw.ORDER_SHAPES[shape], [str(path)])
+    counts = frame.agg(F.count(F.lit(1)).alias("rows"),
+                       F.sum(F.col(RENAMED_FROM).isNull().cast("long")).alias("nulls")).first()
+    silent = counts["rows"] > 0 and counts["nulls"] == counts["rows"]
+    return silent, (f"read {counts['rows']:,} rows with no error; {RENAMED_FROM} is null in "
+                    f"{counts['nulls']:,} of them")
+
+
+def main():
+    spark = get_spark("check_contract_guard")
+    source = first_order_export()
+    fingerprint_before = sha256(source)
+    scratch = Path(tempfile.mkdtemp(prefix="kk_contract_guard_"))
+    results = []
+    with Report("check_contract_guard", "lab", spark.version) as report:
+        report.line(f"Source (read only): {source}")
+        report.line(f"Temporary folder: {scratch}\n")
+
+        def record(name, outcome):
+            ok, detail = outcome
+            results.append(ok)
+            report.line(f"  {'PASS' if ok else 'FAIL':<6} {name}")
+            report.line(f"         {detail}")
+
+        try:
+            table = pq.ParquetFile(source).read()
+            day_folder = source.parent.name
+            cases = {case: write_case(scratch, case, data, day_folder)
+                     for case, data in changed_columns(table).items()}
+            stray_base, _ = write_case(scratch, "stray_csv", table, day_folder)
+            stray_csv = stray_base / day_folder / "orders_extra.csv"
+            stray_csv.write_text("order_id,line_no\nKK-1,1\n", encoding="utf-8")
+            misplaced = write_case(scratch, "misplaced", table, UNEXPECTED_FOLDER)
+
+            ok, detail, shape = expect_accepted(cases["unchanged"][0])
+            record("1. unchanged copy accepted (control)", (ok, detail))
+            record(f"2. renamed column ({RENAMED_FROM} -> {RENAMED_TO}) stops the read",
+                   expect_stopped(*cases["renamed"]))
+            record(f"3. dropped column ({DROPPED}) stops the read", expect_stopped(*cases["dropped"]))
+            record(f"4. changed type ({RETYPED}: whole numbers -> decimals) stops the read",
+                   expect_stopped(*cases["retyped"]))
+            record("5. a CSV dropped beside the exports stops the read", expect_stopped(stray_base, stray_csv))
+            record(f"6. a Parquet file in an unexpected folder ({UNEXPECTED_FOLDER}/) stops the read",
+                   expect_stopped(*misplaced))
+            record("7. without the guard, Spark fills the renamed column with nulls silently",
+                   unguarded_read(spark, *cases["renamed"], shape))
+        except Exception as error:
+            traceback.print_exc()
+            results.append(False)
+            report.line(f"  ERROR  {error_summary(error)}")
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+            record("8. temporary folder removed", (not scratch.exists(), f"{scratch} exists: {scratch.exists()}"))
+            fingerprint_after = sha256(source)
+            record("9. raw file unchanged (SHA-256 before = after)",
+                   (fingerprint_after == fingerprint_before, f"SHA-256 {fingerprint_after[:16]}…"))
+        report.line(f"\n{'All cases passed' if all(results) else 'Some cases did NOT pass'}")
+    spark.stop()
+    sys.exit(0 if all(results) else 1)
+
+
+if __name__ == "__main__":
+    main()

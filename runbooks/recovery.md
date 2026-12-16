@@ -2,7 +2,7 @@
 
 - **Author:** Yaw Omari Asiamah
 - **Date:** 2026-12-16
-- **Status:** Sections 1 to 4 rehearsed on the dev copy on 2026-12-16 (see "Rehearsal record" at the end). Section 5 waits for the month command. Section 6 cannot be rehearsed without adding a file to the generator's folders, which the rules forbid.
+- **Status:** Sections 1 to 4 rehearsed on the dev copy on 2026-12-16 (see "Rehearsal record" at the end). Section 5 waits for the month command. Section 6's detection is proven on copies of a real export (`work/checks/check_contract_guard.py`); its steps cannot be rehearsed without adding a file to the generator's folders, which the rules forbid.
 
 Every command runs from the repository folder on the lab machine. Commands are written for the full history (`history`, tables in `lake.kk`); on the dev copy use `dev` and `lake.kk_dev`. All times are UTC. Spark prints warnings in red on every command; what matters is the last lines and the saved report.
 
@@ -98,14 +98,22 @@ Use when readers must not see a table's current version: one written by a run th
 
 ### How it shows
 
-Every raw read goes through `work/kloudkart/raw.py`, which first compares every Parquet file's own column list (its footer) with the known schemas. A file that matches none, or more than one, stops the run before Spark reads anything from that source, with a message like:
+Every raw read goes through `work/kloudkart/raw.py`, which first checks every file found on disk under `clickstream/`, `orders/` and `reference/`, before Spark reads anything:
+
+- **its type**: under `clickstream/` and `orders/`, only Parquet files;
+- **its folder**: `export_date=YYYY-MM-DD` for orders; `ingest_date=YYYY-MM-DD` or `year=YYYY/month=MM` for clickstream;
+- **its columns**: the file's own column list (its footer) must match exactly one known schema.
+
+Any file that breaks a rule stops the run, listing every such file:
 
 ```
-ContractError: Files that do not match exactly one expected schema:
+ContractError: Raw files that do not fit the expected exports:
   /home/jovyan/data/history/orders/export_date=…/part-….parquet matches no contract. Its columns: order_id string, …
 ```
 
 The run is logged `failed` with that message. Tables written before the failing stage are new; the rest are unchanged (section 1 shows which).
+
+This detection is proven on copies of a real export, outside the raw folders (`work/checks/check_contract_guard.py`, report `work/reports/check_contract_guard_lab.txt`): a renamed, a dropped and a retyped column, a CSV dropped beside the exports and a file in a misnamed folder all stop the read, each naming the file. The same test shows what the check prevents: Spark alone read the copy with a renamed column with no error and that column empty in every row.
 
 ### Steps
 
@@ -121,8 +129,9 @@ The run is logged `failed` with that message. Tables written before the failing 
 
 ### Limits
 
-- The contract check covers the Parquet exports. The two CSV files (promotions, corrections) are read with their header checked against the schema (`enforceSchema` off), but a changed CSV header has not been tested.
-- Not rehearsed: rehearsing it means adding a file to the generator's folders, which the rules forbid.
+- The two CSV files (promotions, corrections) are read with their header checked against the schema (`enforceSchema` off), but a changed CSV header has not been tested.
+- An order file from the first period whose `customer_id` became text is accepted as the second version (V2), by design: versions are not tied to dates (DR-13). If its values are not `C` followed by digits, they become empty and the check "every customer_id is a number" fails after the rebuild, so it is caught, but after the rebuild rather than before.
+- The steps above are not rehearsed: rehearsing them means adding a file to the generator's folders, which the rules forbid.
 
 ## 7. After any incident: the post-mortem
 
@@ -145,3 +154,5 @@ Within a day, in `postmortems/<date>-<short-name>.md`: a timeline from the run l
 - `table_state` showed each table's newest snapshot written, so a table put back still looked changed. It now shows the current snapshot, the one readers see, from the table's history.
 - Procedure calls given a short name (`'kk_dev.products'`) printed a "catalog not found" warning before working. Every call now uses the full name (`'lake.kk.events'`).
 - Section 3 first said to remove leftovers straight away with `older_than` set to a few minutes ago. Iceberg refuses that, so the clean-up now waits a day (DR-34).
+
+**2026-12-16, drill 2 detection, on copies outside the raw folders** (`work/checks/check_contract_guard.py`, 06:21): 9 of 9 cases pass. While writing it, two gaps were found and closed: a non-Parquet file beside the exports, and a Parquet file in a misnamed folder, would both have been skipped or misread without a word. The contract check now judges every file found on disk (DR-13 update), and still accepts every real export (`check_raw_contract --dataset history`, all checks passed, 06:22).
