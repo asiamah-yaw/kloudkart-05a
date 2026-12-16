@@ -2,7 +2,7 @@
 
 - **Author:** Yaw Omari Asiamah
 - **Date:** 2026-12-16
-- **Status:** Sections 1 to 4 rehearsed on the dev copy on 2026-12-16 (see "Rehearsal record" at the end). Section 5 waits for the month command. Section 6's detection is proven on copies of a real export (`work/checks/check_contract_guard.py`); its steps cannot be rehearsed without adding a file to the generator's folders, which the rules forbid.
+- **Status:** Sections 1 to 4 rehearsed on the dev copy on 2026-12-16 (see "Rehearsal record" at the end). Section 5's commands are proven on the full history (two months reprocessed and checked, E-041); a month run stopped part way has not been rehearsed. Section 6's detection is proven on copies of a real export (`work/checks/check_contract_guard.py`); its steps cannot be rehearsed without adding a file to the generator's folders, which the rules forbid.
 
 Every command runs from the repository folder on the lab machine. Commands are written for the full history (`history`, tables in `lake.kk`); on the dev copy use `dev` and `lake.kk_dev`. All times are UTC. Spark prints warnings in red on every command; what matters is the last lines and the saved report.
 
@@ -11,6 +11,7 @@ Every command runs from the repository folder on the lab machine. Commands are w
 - **Never modify, move or delete anything under `/home/jovyan/data/`.** The raw exports are the evidence, and every table can be rebuilt from them.
 - **One writer at a time.** The `lake` catalog keeps its state in plain files, so it is only safe with one job writing. Every repair below starts by checking that no job is running.
 - **Never delete files in the warehouse by hand.** Leftover files are removed only with Iceberg's own clean-up (section 3), which knows which files the table still uses.
+- **Look before you write again.** After any failure, run section 1 first. Never retry a write without knowing what state the tables are in.
 - After any incident, write a post-mortem in `postmortems/` within a day (section 7).
 
 ## 1. First: what state are we in?
@@ -31,6 +32,8 @@ It changes nothing. It prints, and saves to `work/reports/table_state_history.tx
 | **set back: newer snapshot … exists** | The table was put back to an older snapshot (section 4); the newer one still exists but readers do not see it |
 | **at last success** | For each table, the snapshot that was current when the last successful run ended: the one to put back |
 | **Verdict** | Exit code 0: nothing needs attention. Exit code 1: one `ATTENTION` line per problem. A stopped run stays flagged until a later run succeeds |
+
+The run log names each job: `rebuild_all` (full rebuild), `reprocess` (one month), `promo_perf` (promotion table).
 
 ## 2. A run failed or was stopped part way (drill 1)
 
@@ -92,7 +95,44 @@ Use when readers must not see a table's current version: one written by a run th
 
 ## 5. Re-run one month on its own
 
-**Not built yet** (DR-30). This section will give the month command and how to check that its result equals the full rebuild for that month. Until then, the way to correct any month is a full rebuild (section 2, step 4).
+### When to use it, and when not to
+
+Use it when one month must be written again **with the same cleaning rules**: a month run stopped part way, or one month's version found damaged. It rewrites only that month of `events` and `order_lines`, each in one commit (`writeTo(...).overwrite(month)`, DR-30); every other month is untouched.
+
+**Do not use it after a change to the cleaning rules.** The check below compares the month with the last full rebuild, so new rules would rightly show differences. A rules change needs a full rebuild (section 2, step 4), which also updates the rejected and reconciliation tables.
+
+### Steps
+
+1. Run section 1. Confirm no job is running.
+2. Smoke test, then the month, then its checks, each only if the one before ends well:
+   ```
+   docker compose exec spark spark-submit /home/jovyan/work/tools/smoke_test.py
+   docker compose exec spark spark-submit /home/jovyan/work/jobs/reprocess_month.py --dataset history --month 2026-03
+   docker compose exec spark spark-submit /home/jovyan/work/checks/check_month_equals_rebuild.py --dataset history --month 2026-03
+   docker compose exec spark spark-submit /home/jovyan/work/checks/check_curated.py --dataset history
+   ```
+   - The month job must end with `Run … succeeded` and `Rejected rows of the month match the rejected table: yes`. Measured: 212 s for 2024-11 and 191 s for 2026-03 (E-041), so allow about 4 minutes.
+   - The month check must end with `All checks passed` (6 checks): the month's rows exactly as the last full rebuild wrote them, every other month the same number of rows.
+   - `check_curated` must end with `All checks passed` (16 checks).
+3. If the month's data really changed (a damaged month put right), rebuild the promotion table too (README steps 9 and 10), since it reads the curated tables.
+4. Run section 1 again: clean verdict.
+
+### If a month run is stopped part way
+
+The month job writes `events` first, then `order_lines`. Stopped between the two, `table_state` shows the run `NOT FINISHED` and `events` written after the last successful run; `order_lines` still holds the earlier version of the month. Both versions come from the same rules, so readers see correct rows, but events and order lines for that month come from different runs.
+
+After section 1 confirms no job is running, run step 2 again for **the same month**. It overwrites the same month from the same raw files, so running it twice gives the same rows as running it once, and the checks prove it. Then section 1 must give a clean verdict.
+
+### What it does not update
+
+- The rejected-rows table and `ops.reconciliation`: they belong to the full rebuild. The month job instead compares the month's rejected rows, by reason, with the rejected table and prints `same` or `DIFFERENT`.
+- The promotion table (step 3 above).
+
+### Limits
+
+- An event arriving more than 7 days after the month ends would be missed by a month run; a full rebuild reads everything. The longest delay measured is 7 days (E-028 lead 11).
+- The 3-minute target is not met yet (212 s and 191 s, E-041); tuning is in the measurement report.
+- Not yet rehearsed: a month run stopped part way. The steps above follow from how the job writes (two commits, events first).
 
 ## 6. A new export with a changed column (drill 2)
 
@@ -155,4 +195,6 @@ Within a day, in `postmortems/<date>-<short-name>.md`: a timeline from the run l
 - Procedure calls given a short name (`'kk_dev.products'`) printed a "catalog not found" warning before working. Every call now uses the full name (`'lake.kk.events'`).
 - Section 3 first said to remove leftovers straight away with `older_than` set to a few minutes ago. Iceberg refuses that, so the clean-up now waits a day (DR-34).
 
-**2026-12-16, drill 2 detection, on copies outside the raw folders** (`work/checks/check_contract_guard.py`, 06:21): 9 of 9 cases pass. While writing it, two gaps were found and closed: a non-Parquet file beside the exports, and a Parquet file in a misnamed folder, would both have been skipped or misread without a word. The contract check now judges every file found on disk (DR-13 update), and still accepts every real export (`check_raw_contract --dataset history`, all checks passed, 06:22).
+**2026-12-16, drill 2 detection, on copies outside the raw folders** (`work/checks/check_contract_guard.py`, 06:21): 9 of 9 cases pass. While writing it, two gaps were found and closed: a non-Parquet file beside the exports, and a Parquet file in a misnamed folder, would both have been skipped or misread without a word. The contract check now judges every file found on disk (DR-13 update), and still accepts every real export (`check_raw_contract --dataset history`, all checks passed, 06:22). The test later gained a step 0 (its copies written) and now reports 10 of 10 (E-040).
+
+**2026-12-16, section 5 commands on the full history** (E-041, E-042): 2024-11 and 2026-03 reprocessed, each equal to the full rebuild (6 of 6), and 2024-11 still equal after 2026-03 was written. The run found a fault in a check, not in the data: `check_curated` looked for the snapshot before Finance's corrections as "the newest snapshot's parent", which a month run moves, so it reported all 1,884 corrected lines. It now finds that snapshot from the last full rebuild, and section 5 runs `check_curated` after every month run so this order of steps stays tested.
