@@ -1,0 +1,110 @@
+# maintain_tables on dataset 'history'
+# started 2026-12-16 23:09:10 UTC
+# script and arguments: /home/jovyan/work/jobs/maintain_tables.py --dataset history
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Maintenance of the history tables. Retention used: snapshots older than 7 day(s) (before 2026-12-09 23:09:10 UTC) expired, the last 10 always kept, tagged snapshots never expired; orphans at Iceberg's default age (3 days)
+Tables: lake.kk.events, lake.kk.order_lines, lake.kk.products, lake.kk.promotions, lake.kk.rejected, lake.kk.promotion_performance, lake.ops.run_log, lake.ops.reconciliation
+Run c18eaa9d8b6841a3a866bc1b6dbed69f, logged in lake.ops.run_log
+
+== lake.kk.events
+  before: 730 data files, 0 delete files, 1,606.9 MiB (files 0.01 / 2.12 / 5.74 MiB smallest / median / largest), 7 snapshots, tags ['pre_m1_month_layout', 'pre_maintenance']; table folder on disk 5,603.7 MiB
+  write modes: {'write.merge.mode': 'not set', 'write.update.mode': 'not set', 'write.delete.mode': 'not set'}
+  compaction: {'rewritten_data_files_count': 0, 'added_data_files_count': 0, 'rewritten_bytes_count': 0, 'failed_data_files_count': 0, 'removed_delete_files_count': 0}
+  snapshot expiry: {'deleted_data_files_count': 0, 'deleted_position_delete_files_count': 0, 'deleted_equality_delete_files_count': 0, 'deleted_manifest_files_count': 0, 'deleted_manifest_lists_count': 0, 'deleted_statistics_files_count': 0}
+  orphans, dry run (Iceberg, default age): 0 file(s)
+PASS  lake.kk.events: the orphan dry run lists no file a snapshot references
+  orphans removed: 0 file(s)
+  after: 730 data files, 0 delete files, 1,606.9 MiB (files 0.01 / 2.12 / 5.74 MiB smallest / median / largest), 7 snapshots, tags ['pre_m1_month_layout', 'pre_maintenance']; table folder on disk 5,603.7 MiB
+PASS  lake.kk.events: every file a snapshot or tag references is on disk (0 missing)
+PASS  lake.kk.events: every tag kept (2 tags)
+
+== lake.kk.order_lines
+  before: 24 data files, 0 delete files, 92.4 MiB (files 2.71 / 3.86 / 5.80 MiB smallest / median / largest), 9 snapshots, tags ['before_corrections_2031813884942946252', 'm2_before_rebuild', 'pre_m2_correction_reason', 'pre_maintenance']; table folder on disk 216.5 MiB
+  write modes: {'write.merge.mode': 'not set', 'write.update.mode': 'not set', 'write.delete.mode': 'not set'}
+  before-corrections snapshot 2031813884942946252 (from the run log): tag before_corrections_2031813884942946252 already there, kept forever
+PASS  lake.kk.order_lines: before-corrections snapshot tagged, kept forever
+  compaction: {'rewritten_data_files_count': 0, 'added_data_files_count': 0, 'rewritten_bytes_count': 0, 'failed_data_files_count': 0, 'removed_delete_files_count': 0}
+  snapshot expiry: {'deleted_data_files_count': 0, 'deleted_position_delete_files_count': 0, 'deleted_equality_delete_files_count': 0, 'deleted_manifest_files_count': 0, 'deleted_manifest_lists_count': 0, 'deleted_statistics_files_count': 0}
+  orphans, dry run (Iceberg, default age): 0 file(s)
+PASS  lake.kk.order_lines: the orphan dry run lists no file a snapshot references
+  orphans removed: 0 file(s)
+  after: 24 data files, 0 delete files, 92.4 MiB (files 2.71 / 3.86 / 5.80 MiB smallest / median / largest), 9 snapshots, tags ['before_corrections_2031813884942946252', 'm2_before_rebuild', 'pre_m2_correction_reason', 'pre_maintenance']; table folder on disk 216.5 MiB
+PASS  lake.kk.order_lines: every file a snapshot or tag references is on disk (0 missing)
+PASS  lake.kk.order_lines: every tag kept (4 tags)
+
+== lake.kk.products
+  before: 1 data files, 0 delete files, 0.0 MiB (files 0.02 / 0.02 / 0.02 MiB smallest / median / largest), 2 snapshots, tags none; table folder on disk 0.1 MiB
+  write modes: {'write.merge.mode': 'not set', 'write.update.mode': 'not set', 'write.delete.mode': 'not set'}
+  compaction: {'rewritten_data_files_count': 0, 'added_data_files_count': 0, 'rewritten_bytes_count': 0, 'failed_data_files_count': 0, 'removed_delete_files_count': 0}
+  snapshot expiry: {'deleted_data_files_count': 0, 'deleted_position_delete_files_count': 0, 'deleted_equality_delete_files_count': 0, 'deleted_manifest_files_count': 0, 'deleted_manifest_lists_count': 0, 'deleted_statistics_files_count': 0}
+  orphans, dry run (Iceberg, default age): 0 file(s)
+PASS  lake.kk.products: the orphan dry run lists no file a snapshot references
+  orphans removed: 0 file(s)
+  after: 1 data files, 0 delete files, 0.0 MiB (files 0.02 / 0.02 / 0.02 MiB smallest / median / largest), 2 snapshots, tags none; table folder on disk 0.1 MiB
+PASS  lake.kk.products: every file a snapshot or tag references is on disk (0 missing)
+PASS  lake.kk.products: every tag kept (0 tags)
+
+== lake.kk.promotions
+  before: 1 data files, 0 delete files, 0.0 MiB (files 0.00 / 0.00 / 0.00 MiB smallest / median / largest), 2 snapshots, tags none; table folder on disk 0.0 MiB
+  write modes: {'write.merge.mode': 'not set', 'write.update.mode': 'not set', 'write.delete.mode': 'not set'}
+  compaction: {'rewritten_data_files_count': 0, 'added_data_files_count': 0, 'rewritten_bytes_count': 0, 'failed_data_files_count': 0, 'removed_delete_files_count': 0}
+  snapshot expiry: {'deleted_data_files_count': 0, 'deleted_position_delete_files_count': 0, 'deleted_equality_delete_files_count': 0, 'deleted_manifest_files_count': 0, 'deleted_manifest_lists_count': 0, 'deleted_statistics_files_count': 0}
+  orphans, dry run (Iceberg, default age): 0 file(s)
+PASS  lake.kk.promotions: the orphan dry run lists no file a snapshot references
+  orphans removed: 0 file(s)
+  after: 1 data files, 0 delete files, 0.0 MiB (files 0.00 / 0.00 / 0.00 MiB smallest / median / largest), 2 snapshots, tags none; table folder on disk 0.0 MiB
+PASS  lake.kk.promotions: every file a snapshot or tag references is on disk (0 missing)
+PASS  lake.kk.promotions: every tag kept (0 tags)
+
+== lake.kk.rejected
+  before: 3 data files, 0 delete files, 20.8 MiB (files 0.00 / 5.53 / 15.31 MiB smallest / median / largest), 6 snapshots, tags none; table folder on disk 42.1 MiB
+  write modes: {'write.merge.mode': 'not set', 'write.update.mode': 'not set', 'write.delete.mode': 'not set'}
+  compaction: {'rewritten_data_files_count': 0, 'added_data_files_count': 0, 'rewritten_bytes_count': 0, 'failed_data_files_count': 0, 'removed_delete_files_count': 0}
+  snapshot expiry: {'deleted_data_files_count': 0, 'deleted_position_delete_files_count': 0, 'deleted_equality_delete_files_count': 0, 'deleted_manifest_files_count': 0, 'deleted_manifest_lists_count': 0, 'deleted_statistics_files_count': 0}
+  orphans, dry run (Iceberg, default age): 0 file(s)
+PASS  lake.kk.rejected: the orphan dry run lists no file a snapshot references
+  orphans removed: 0 file(s)
+  after: 3 data files, 0 delete files, 20.8 MiB (files 0.00 / 5.53 / 15.31 MiB smallest / median / largest), 6 snapshots, tags none; table folder on disk 42.1 MiB
+PASS  lake.kk.rejected: every file a snapshot or tag references is on disk (0 missing)
+PASS  lake.kk.rejected: every tag kept (0 tags)
+
+== lake.kk.promotion_performance
+  before: 1 data files, 0 delete files, 0.0 MiB (files 0.02 / 0.02 / 0.02 MiB smallest / median / largest), 1 snapshots, tags none; table folder on disk 0.0 MiB
+  write modes: {'write.merge.mode': 'not set', 'write.update.mode': 'not set', 'write.delete.mode': 'not set'}
+  compaction: {'rewritten_data_files_count': 0, 'added_data_files_count': 0, 'rewritten_bytes_count': 0, 'failed_data_files_count': 0, 'removed_delete_files_count': 0}
+  snapshot expiry: {'deleted_data_files_count': 0, 'deleted_position_delete_files_count': 0, 'deleted_equality_delete_files_count': 0, 'deleted_manifest_files_count': 0, 'deleted_manifest_lists_count': 0, 'deleted_statistics_files_count': 0}
+  orphans, dry run (Iceberg, default age): 0 file(s)
+PASS  lake.kk.promotion_performance: the orphan dry run lists no file a snapshot references
+  orphans removed: 0 file(s)
+  after: 1 data files, 0 delete files, 0.0 MiB (files 0.02 / 0.02 / 0.02 MiB smallest / median / largest), 1 snapshots, tags none; table folder on disk 0.0 MiB
+PASS  lake.kk.promotion_performance: every file a snapshot or tag references is on disk (0 missing)
+PASS  lake.kk.promotion_performance: every tag kept (0 tags)
+
+== lake.ops.run_log
+  before: 2 data files, 0 delete files, 0.0 MiB (files 0.00 / 0.00 / 0.00 MiB smallest / median / largest), 18 snapshots, tags none; table folder on disk 0.6 MiB
+  write modes: {'write.merge.mode': 'not set', 'write.update.mode': 'not set', 'write.delete.mode': 'not set'}
+  compaction: {'rewritten_data_files_count': 2, 'added_data_files_count': 1, 'rewritten_bytes_count': 5223, 'failed_data_files_count': 0, 'removed_delete_files_count': 0}
+  snapshot expiry: {'deleted_data_files_count': 0, 'deleted_position_delete_files_count': 0, 'deleted_equality_delete_files_count': 0, 'deleted_manifest_files_count': 0, 'deleted_manifest_lists_count': 0, 'deleted_statistics_files_count': 0}
+  orphans, dry run (Iceberg, default age): 0 file(s)
+PASS  lake.ops.run_log: the orphan dry run lists no file a snapshot references
+  orphans removed: 0 file(s)
+  after: 1 data files, 0 delete files, 0.0 MiB (files 0.00 / 0.00 / 0.00 MiB smallest / median / largest), 19 snapshots, tags none; table folder on disk 0.6 MiB
+PASS  lake.ops.run_log: every file a snapshot or tag references is on disk (0 missing)
+PASS  lake.ops.run_log: every tag kept (0 tags)
+
+== lake.ops.reconciliation
+  before: 1 data files, 0 delete files, 0.0 MiB (files 0.00 / 0.00 / 0.00 MiB smallest / median / largest), 3 snapshots, tags none; table folder on disk 0.1 MiB
+  write modes: {'write.merge.mode': 'not set', 'write.update.mode': 'not set', 'write.delete.mode': 'not set'}
+  compaction: {'rewritten_data_files_count': 0, 'added_data_files_count': 0, 'rewritten_bytes_count': 0, 'failed_data_files_count': 0, 'removed_delete_files_count': 0}
+  snapshot expiry: {'deleted_data_files_count': 0, 'deleted_position_delete_files_count': 0, 'deleted_equality_delete_files_count': 0, 'deleted_manifest_files_count': 0, 'deleted_manifest_lists_count': 0, 'deleted_statistics_files_count': 0}
+  orphans, dry run (Iceberg, default age): 0 file(s)
+PASS  lake.ops.reconciliation: the orphan dry run lists no file a snapshot references
+  orphans removed: 0 file(s)
+  after: 1 data files, 0 delete files, 0.0 MiB (files 0.00 / 0.00 / 0.00 MiB smallest / median / largest), 3 snapshots, tags none; table folder on disk 0.1 MiB
+PASS  lake.ops.reconciliation: every file a snapshot or tag references is on disk (0 missing)
+PASS  lake.ops.reconciliation: every tag kept (0 tags)
+
+
+All checks passed

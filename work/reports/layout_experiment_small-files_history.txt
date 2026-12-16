@@ -1,0 +1,17 @@
+# layout_experiment_small-files on dataset 'history'
+# started 2026-12-16 22:44:42 UTC
+# script and arguments: /home/jovyan/work/jobs/layout_experiment.py --dataset history --measure small-files
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+The 7-day question (2026-09-24 00:00:00 to before 2026-10-01 00:00:00) on lake.exp.events_small_files_history, 'small-files': table holds 3,000 data files, 113.2 MiB; 5 runs
+
+  run   seconds  tasks    rows read  files chosen  files skipped  chosen MiB
+  1       11.99    352    1,191,466           700              0        25.0
+  2        6.18    352    1,191,466           700              0        25.0
+  3        4.63    352    1,191,466           700              0        25.0
+  4        3.74    352    1,191,466           700              0        25.0
+  5        4.26    352    1,191,466           700              0        25.0
+  median of runs 2 to 5: 4.45 s
+
+Answer fingerprint (SHA-256): cec020da65421b75a02514e9d4aec70aa248fd71a6bb7b14676dd0616707f3c5

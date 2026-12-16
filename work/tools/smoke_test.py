@@ -28,6 +28,16 @@ What it tries (each with the same call the pipeline makes):
      NULL; then the corrections MERGE fills it on one line only, and the
      write's summary shows one partition changed (tables.add_column,
      corrections.apply, tables.snapshot_summary, DR-37)
+ 11. leftovers of a stopped write (DR-38): on a table with a tagged snapshot,
+     a set-back snapshot and a delete file, unreferenced copies of data files
+     are listed exactly (no referenced file, nothing outside the data folder);
+     a changed list is refused; after deleting, every file a snapshot or tag
+     references is on disk and every reference reads the same rows
+     (maintenance.leftovers, list_lines, saved_list_matches, delete_files)
+ 12. routine maintenance on the same table: compaction merges files, snapshot
+     expiry keeps the tagged snapshot readable with its files on disk, the
+     orphan dry run lists no referenced file, and an age under 24 hours is
+     refused (maintenance.compact, expire, orphans; DR-34)
 
 Safety:
   - It writes only in its own namespace, lake.smoke_test, and refuses to run
@@ -46,16 +56,17 @@ Run:
     docker compose exec spark spark-submit /home/jovyan/work/tools/smoke_test.py
 Output is also saved to work/reports/smoke_test_lab.txt.
 """
+import shutil
 import sys
 import traceback
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
 from pyspark.sql import functions as F
 from pyspark.sql.types import IntegerType, StringType, StructField, StructType, TimestampType
 
-from kloudkart import config, corrections, rejects, schemas, tables as tbl
+from kloudkart import config, corrections, maintenance, rejects, schemas, tables as tbl
 from kloudkart.reports import Report, error_summary
 from kloudkart.session import get_spark
 
@@ -93,6 +104,10 @@ EARLIER_LAYOUT, NEW_LAYOUT = "months(order_ts)", "days(order_ts)"
 SMOKE_TAG = "smoke_before_merge"
 # Step 10: a table made without the reason column, which is then added in place.
 REASON_TABLE = f"{NAMESPACE}.reason_in_place"
+# Steps 11 and 12: a table with a tagged snapshot, a set-back snapshot and a delete file.
+MAINT_TABLE = f"{NAMESPACE}.maintenance"
+KEPT_TAG = "smoke_kept"
+LEFTOVER_COPIES = 2
 APPLICABLE = StructType([
     StructField("order_id", StringType()),
     StructField("line_no", IntegerType()),
@@ -129,7 +144,7 @@ def warehouse_folder(spark):
 
 def clean_up(spark):
     """Drop the smoke tables with their files, then the namespace. Safe when nothing is there."""
-    for table in (SMOKE.order_lines, SMOKE.rejected, LAYOUT_TABLE, REASON_TABLE):
+    for table in (SMOKE.order_lines, SMOKE.rejected, LAYOUT_TABLE, REASON_TABLE, MAINT_TABLE):
         spark.sql(f"DROP TABLE IF EXISTS {table} PURGE")
     spark.sql(f"DROP NAMESPACE IF EXISTS {NAMESPACE}")
 
@@ -271,6 +286,85 @@ def step_reason_in_place(spark, state):
         f"partitions changed by the MERGE: {changed} (expected 1)")
 
 
+def rows_at(spark, table, ref=None):
+    """The table's rows (sorted, read from the data files) now or at a ref: a real read, not a count from metadata."""
+    at = f" VERSION AS OF '{ref}'" if ref else ""
+    return sorted(tuple(r) for r in spark.sql(f"SELECT order_id, line_no, discount_ghs FROM {table}{at}").collect())
+
+
+def step_leftovers(spark, state):
+    tbl.replace_table(spark, spark.createDataFrame(LINE_ROWS, LINES), MAINT_TABLE, tbl.PARTITIONS["order_lines"])
+    tbl.create_tag(spark, MAINT_TABLE, KEPT_TAG, tbl.current_snapshot_id(spark, MAINT_TABLE))
+    spark.createDataFrame(JANUARY_ROWS, LINES).writeTo(MAINT_TABLE).append()
+    kept_back = tbl.current_snapshot_id(spark, MAINT_TABLE)
+    spark.createDataFrame([("O3", 1, datetime(2025, 2, 11, 9, 0), Decimal("4.00"), None)], LINES) \
+        .writeTo(MAINT_TABLE).append()
+    spark.sql(f"CALL {tbl.CATALOG}.system.set_current_snapshot('{tbl.inside_catalog(MAINT_TABLE)}', {kept_back})")
+    spark.sql(f"ALTER TABLE {MAINT_TABLE} SET TBLPROPERTIES ('write.delete.mode' = 'merge-on-read')")
+    spark.sql(f"DELETE FROM {MAINT_TABLE} WHERE order_id = 'O1' AND line_no = 2")
+    delete_files = spark.sql(f"SELECT count(*) AS n FROM {MAINT_TABLE}.all_files WHERE content != 0").first()["n"]
+    snapshots = spark.sql(f"SELECT count(*) AS n FROM {MAINT_TABLE}.snapshots").first()["n"]
+    data = sorted((tbl.table_folder(spark, MAINT_TABLE) / "data").rglob("*.parquet"))
+    copies = []
+    for n, path in enumerate(data[:LEFTOVER_COPIES]):
+        copy = path.with_name(f"leftover-smoke-{n}.parquet")
+        shutil.copy2(path, copy)
+        copies.append(str(copy))
+    try:
+        return check_leftovers(spark, copies, delete_files, snapshots)
+    finally:
+        for copy in copies:  # a failed check must not leave copies behind in the smoke namespace
+            Path(copy).unlink(missing_ok=True)
+
+
+def check_leftovers(spark, copies, delete_files, snapshots):
+    """Step 11's checks, on the copies made: listed exactly, a changed list refused, references intact after deleting."""
+    found = [path for path, _, _ in maintenance.leftovers(spark, MAINT_TABLE)]
+    in_use = maintenance.referenced(spark, MAINT_TABLE)
+    refused, _ = maintenance.saved_list_matches("\n".join(maintenance.list_lines([(copies[0], 1, 0)])), found)
+    saved = "\n".join(maintenance.list_lines(maintenance.leftovers(spark, MAINT_TABLE)))
+    accepted, _ = maintenance.saved_list_matches(saved, found)
+    before = {ref: rows_at(spark, MAINT_TABLE, ref) for ref in (None, KEPT_TAG)}
+    deleted = maintenance.delete_files(found) if accepted and sorted(found) == sorted(copies) else 0
+    after = {ref: rows_at(spark, MAINT_TABLE, ref) for ref in (None, KEPT_TAG)}
+    missing = maintenance.missing_referenced(spark, MAINT_TABLE)
+    ok = (delete_files > 0 and snapshots >= 4 and sorted(found) == sorted(copies) and not set(found) & in_use
+          and all("/data/" in path for path in found) and not refused and accepted and deleted == LEFTOVER_COPIES
+          and not missing and after == before and not maintenance.leftovers(spark, MAINT_TABLE))
+    return ok, (f"{snapshots} snapshots (one set back), {delete_files} delete file(s) in the all-snapshots list; "
+                f"leftovers found {len(found)} = the {len(copies)} copies made: {sorted(found) == sorted(copies)}; "
+                f"a changed list refused: {not refused}; deleted {deleted}; referenced files missing after: "
+                f"{len(missing)}; rows now and at tag {KEPT_TAG} unchanged: {after == before}")
+
+
+def step_routine_maintenance(spark, state):
+    before = maintenance.measure(spark, MAINT_TABLE)
+    compacted = maintenance.compact(spark, MAINT_TABLE)
+    now_text = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    maintenance.expire(spark, MAINT_TABLE, now_text, 1)
+    after = maintenance.measure(spark, MAINT_TABLE)
+    tagged_files = [maintenance.local_path(r["file_path"]) for r in
+                    spark.sql(f"SELECT file_path FROM {MAINT_TABLE}.files VERSION AS OF '{KEPT_TAG}'").collect()]
+    tag_on_disk = all(Path(path).exists() for path in tagged_files)
+    tag_rows = len(rows_at(spark, MAINT_TABLE, KEPT_TAG))
+    dry = maintenance.orphans(spark, MAINT_TABLE, dry_run=True)
+    in_use = maintenance.referenced(spark, MAINT_TABLE)
+    try:
+        maintenance.orphans(spark, MAINT_TABLE, dry_run=True,
+                            older_than=(datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S"))
+        refusal = "NOT refused"
+    except Exception as error:
+        refusal = " ".join(str(error).split())[:160]
+    rewritten = compacted.get("rewritten_data_files_count", 0)
+    ok = (rewritten >= 2 and after["snapshots"] < before["snapshots"] and KEPT_TAG in after["tags"]
+          and tag_on_disk and tag_rows == 3 and not set(dry) & in_use and "24 hours" in refusal
+          and not maintenance.missing_referenced(spark, MAINT_TABLE))
+    return ok, (f"compaction rewrote {rewritten} file(s); snapshots {before['snapshots']} -> {after['snapshots']}; "
+                f"tag {KEPT_TAG} kept: {KEPT_TAG in after['tags']}, its {len(tagged_files)} file(s) on disk: "
+                f"{tag_on_disk}, rows at the tag {tag_rows} (expected 3); orphan dry run {len(dry)} file(s), none "
+                f"referenced: {not set(dry) & in_use}; age under 24 h: {refusal}")
+
+
 def step_cleanup(spark, state):
     clean_up(spark)
     namespaces = sorted(r[0] for r in spark.sql(f"SHOW NAMESPACES IN {tbl.CATALOG}").collect())
@@ -300,10 +394,14 @@ STEPS = [
     ("tag", "9. tag an earlier snapshot, read the table and its files at the tag", ["merge", "month"], step_tag),
     ("reason", "10. add a column in place, then the corrections MERGE fills it on one line", ["setup"],
      step_reason_in_place),
+    ("leftovers", "11. leftovers listed exactly, a changed list refused, every reference intact after deleting",
+     ["setup"], step_leftovers),
+    ("maintenance", "12. compaction, expiry keeping the tagged snapshot, orphan dry run, under-24-hours refusal",
+     ["leftovers"], step_routine_maintenance),
 ]
 FINAL_STEPS = [
-    ("cleanup", "11. smoke tables, files and namespace removed", [], step_cleanup),
-    ("untouched", "12. dev and history tables unchanged", [], step_untouched),
+    ("cleanup", "13. smoke tables, files and namespace removed", [], step_cleanup),
+    ("untouched", "14. dev and history tables unchanged", [], step_untouched),
 ]
 
 

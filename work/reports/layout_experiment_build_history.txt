@@ -1,0 +1,15 @@
+# layout_experiment_build on dataset 'history'
+# started 2026-12-16 22:43:18 UTC
+# script and arguments: /home/jovyan/work/jobs/layout_experiment.py --dataset history --build
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Built lake.exp.events_small_files_history from lake.kk.events, 2026-09: one append per day, each in 100 pieces (70 s)
+  rows in the source month                                              5,429,284
+  rows in the experiment table                                          5,429,284
+  data files                                                                3,000
+  snapshots                                                                    31
+  bytes 113.2 MiB; file size median 35.8 KiB, smallest 32.4 KiB, largest 67.1 KiB
+  unreferenced copy, modified 4 days ago: /home/jovyan/lake/warehouse/exp/events_small_files_history/data/event_ts_day=2026-09-01/leftover-test-0.parquet
+  unreferenced copy, modified 4 days ago: /home/jovyan/lake/warehouse/exp/events_small_files_history/data/event_ts_day=2026-09-01/leftover-test-1.parquet
+  unreferenced copy, modified 4 days ago: /home/jovyan/lake/warehouse/exp/events_small_files_history/data/event_ts_day=2026-09-01/leftover-test-2.parquet

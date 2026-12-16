@@ -1,0 +1,38 @@
+# maintain_tables on dataset 'experiment'
+# started 2026-12-16 22:45:28 UTC
+# script and arguments: /home/jovyan/work/jobs/maintain_tables.py --dataset experiment --keep-days 0 --retain-last 3
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Maintenance of the experiment tables. Retention used: snapshots older than 0 day(s) (before 2026-12-16 22:45:28 UTC) expired, the last 3 always kept, tagged snapshots never expired; orphans at Iceberg's default age (3 days)
+Tables: lake.exp.events_small_files_dev, lake.exp.events_small_files_history
+
+== lake.exp.events_small_files_dev
+  before: 30 data files, 0 delete files, 1.7 MiB (files 0.04 / 0.05 / 0.09 MiB smallest / median / largest), 3 snapshots, tags none; table folder on disk 20.7 MiB
+  write modes: {'write.merge.mode': 'not set', 'write.update.mode': 'not set', 'write.delete.mode': 'not set'}
+  compaction: {'rewritten_data_files_count': 0, 'added_data_files_count': 0, 'rewritten_bytes_count': 0, 'failed_data_files_count': 0, 'removed_delete_files_count': 0}
+  snapshot expiry: {'deleted_data_files_count': 0, 'deleted_position_delete_files_count': 0, 'deleted_equality_delete_files_count': 0, 'deleted_manifest_files_count': 0, 'deleted_manifest_lists_count': 0, 'deleted_statistics_files_count': 0}
+  orphans, dry run (Iceberg, default age): 0 file(s)
+PASS  lake.exp.events_small_files_dev: the orphan dry run lists no file a snapshot references
+  orphans removed: 0 file(s)
+  after: 30 data files, 0 delete files, 1.7 MiB (files 0.04 / 0.05 / 0.09 MiB smallest / median / largest), 3 snapshots, tags none; table folder on disk 20.7 MiB
+PASS  lake.exp.events_small_files_dev: every file a snapshot or tag references is on disk (0 missing)
+PASS  lake.exp.events_small_files_dev: every tag kept (0 tags)
+
+== lake.exp.events_small_files_history
+  before: 3,000 data files, 0 delete files, 113.2 MiB (files 0.03 / 0.03 / 0.07 MiB smallest / median / largest), 31 snapshots, tags none; table folder on disk 115.5 MiB
+  write modes: {'write.merge.mode': 'not set', 'write.update.mode': 'not set', 'write.delete.mode': 'not set'}
+  compaction: {'rewritten_data_files_count': 3000, 'added_data_files_count': 30, 'rewritten_bytes_count': 118709292, 'failed_data_files_count': 0, 'removed_delete_files_count': 0}
+  snapshot expiry: {'deleted_data_files_count': 0, 'deleted_position_delete_files_count': 0, 'deleted_equality_delete_files_count': 0, 'deleted_manifest_files_count': 0, 'deleted_manifest_lists_count': 29, 'deleted_statistics_files_count': 0}
+  orphans, dry run (Iceberg, default age): 3 file(s)
+    /home/jovyan/lake/warehouse/exp/events_small_files_history/data/event_ts_day=2026-09-01/leftover-test-0.parquet
+    /home/jovyan/lake/warehouse/exp/events_small_files_history/data/event_ts_day=2026-09-01/leftover-test-1.parquet
+    /home/jovyan/lake/warehouse/exp/events_small_files_history/data/event_ts_day=2026-09-01/leftover-test-2.parquet
+PASS  lake.exp.events_small_files_history: the orphan dry run lists no file a snapshot references
+  orphans removed: 3 file(s)
+  after: 30 data files, 0 delete files, 83.3 MiB (files 2.30 / 2.57 / 4.60 MiB smallest / median / largest), 3 snapshots, tags none; table folder on disk 199.7 MiB
+PASS  lake.exp.events_small_files_history: every file a snapshot or tag references is on disk (0 missing)
+PASS  lake.exp.events_small_files_history: every tag kept (0 tags)
+
+
+All checks passed

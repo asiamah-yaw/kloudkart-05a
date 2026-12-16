@@ -149,7 +149,7 @@ def check_result(spark, report, checks, table, applicable, before_corrections):
     report.line(f"  an auditor's queries: SELECT order_id, line_no, discount_ghs, {corrections.REASON} FROM {table} "
                 f"WHERE {corrections.REASON} IS NOT NULL;")
     report.line(f"    and as recorded: SELECT order_id, line_no, discount_ghs FROM {table} "
-                f"VERSION AS OF 'before_corrections_{before_corrections}'")
+                f"VERSION AS OF '{tbl.before_corrections_tag(before_corrections)}'")
 
 
 def main():
@@ -185,7 +185,7 @@ def main():
             _, before_corrections = tbl.corrections_snapshots(spark, tables)
             if before_corrections is None:
                 raise ValueError("No snapshot before the last full rebuild's corrections found (DR-31).")
-            tag(spark, report, checks, table, f"before_corrections_{before_corrections}", before_corrections)
+            tag(spark, report, checks, table, tbl.before_corrections_tag(before_corrections), before_corrections)
             tag(spark, report, checks, table, PRE_TAG, tbl.current_snapshot_id(spark, table))
 
             add_column(spark, report, checks, table)

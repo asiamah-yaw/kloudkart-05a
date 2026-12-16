@@ -1,0 +1,14 @@
+# check_same_as_tag_events on dataset 'history'
+# started 2026-12-16 22:18:46 UTC
+# script and arguments: /home/jovyan/work/checks/check_same_as_tag.py --dataset history --table events --tag pre_maintenance
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+lake.kk.events now (snapshot 5489510996537323061) against tag pre_maintenance (snapshot 180145377441878376), on every column
+
+PASS  the same 15 columns (only now: none; only in the tag: none)
+PASS  the same number of rows (107,493,310 now, 107,493,310 then)
+PASS  the same rows on every column (only now: 0; only in the tag: 0)
+
+
+All checks passed

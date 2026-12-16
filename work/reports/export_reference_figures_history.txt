@@ -1,5 +1,5 @@
 # export_reference_figures on dataset 'history'
-# started 2026-12-16 15:31:44 UTC
+# started 2026-12-16 23:20:02 UTC
 # script and arguments: /home/jovyan/work/jobs/export_reference_figures.py --dataset history
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory

@@ -1,11 +1,14 @@
 # check_same_as_tag_order_lines on dataset 'history'
-# started 2026-12-16 15:40:45 UTC
-# script and arguments: /home/jovyan/work/checks/check_same_as_tag.py --dataset history --table order_lines --tag m2_before_rebuild --tag-now
+# started 2026-12-16 22:38:12 UTC
+# script and arguments: /home/jovyan/work/checks/check_same_as_tag.py --dataset history --table order_lines --tag pre_maintenance
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory
 
-Tag m2_before_rebuild on lake.kk.order_lines: snapshot 151317179270770157 (current 151317179270770157), kept forever
-PASS  tag m2_before_rebuild names the current snapshot
+lake.kk.order_lines now (snapshot 151317179270770157) against tag pre_maintenance (snapshot 151317179270770157), on every column
+
+PASS  the same 21 columns (only now: none; only in the tag: none)
+PASS  the same number of rows (5,089,479 now, 5,089,479 then)
+PASS  the same rows on every column (only now: 0; only in the tag: 0)
 
 
 All checks passed

@@ -5,6 +5,7 @@ lake.kk and lake.ops, so building or testing on dev never touches the tables
 Adwoa queries.
 """
 from dataclasses import dataclass
+from pathlib import Path
 
 from pyspark.sql import functions as F
 
@@ -12,6 +13,8 @@ from kloudkart import times
 
 CATALOG = "lake"
 _NAMESPACES = {"dev": ("kk_dev", "ops_dev"), "history": ("kk", "ops")}
+# Experiment tables (layout experiments, P-18): never the tables Adwoa queries.
+EXPERIMENTS = f"{CATALOG}.exp"
 
 # DR-27: month partitions for the two big tables. DR-36 (mid-lab M1): events by day,
 # changed in place on the existing tables by jobs/evolve_layout.py; order lines stay
@@ -256,3 +259,20 @@ def partitions_at(spark, table, version=None):
                                      else f" VERSION AS OF '{version}'")
     return {row["file_path"]: row["partition"][0]
             for row in spark.sql(f"SELECT file_path, partition FROM {table}.files{at}").collect()}
+
+
+def before_corrections_tag(snapshot_id):
+    """The tag name that keeps the order_lines snapshot before a rebuild's corrections (DR-31, DR-37, DR-38)."""
+    return f"before_corrections_{snapshot_id}"
+
+
+def inside_catalog(table):
+    """'lake.kk.events' -> 'kk.events', the form Iceberg's procedures take."""
+    return table.split(".", 1)[1]
+
+
+def table_folder(spark, table):
+    """The table's folder in the warehouse (the lake catalog keeps each table under <warehouse>/<namespace>/<table>)."""
+    warehouse = spark.conf.get(f"spark.sql.catalog.{CATALOG}.warehouse").removeprefix("file:")
+    _, namespace, name = table.split(".")
+    return Path(warehouse) / namespace / name

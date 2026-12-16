@@ -1,0 +1,14 @@
+# leftovers_events on dataset 'history'
+# started 2026-12-16 22:18:20 UTC
+# script and arguments: /home/jovyan/work/jobs/maintain_tables.py --dataset history --leftovers --table events
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Leftover data files of lake.kk.events: files no snapshot references (nothing deleted)
+
+files listed: 0
+list digest (SHA-256): e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+bytes listed: 0
+
+
+To delete exactly these files: the same command with --confirm.
