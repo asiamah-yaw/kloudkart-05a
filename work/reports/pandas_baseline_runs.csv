@@ -1,0 +1,3 @@
+started_utc,data,scale,outcome,exit_code,oom_kills,seconds,memory_peak_mib,her_peak_rss_mib,highest_anon_mib,file_at_highest_anon_mib,event_rows,order_rows,parquet_files,parquet_mib,last_line
+2026-12-16 10:10:55,dev,0.02,finished,0,0,41.1,1582.1,1533.0,1431.2,108.3,2165073,106023,9223,79.6,wrote 74 promotions to /home/jovyan/work/reports/pandas_baseline_scale_0.02_output.csv in 40s
+2026-12-16 10:12:35,history,1,killed by the out-of-memory killer,-9,1,26.1,2048.0,2106.5,2004.2,37.1,107923388,5310290,9254,2056.9,"reading 9,229 files from /home/jovyan/data/history/clickstream"

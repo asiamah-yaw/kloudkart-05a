@@ -8,3 +8,11 @@ services:
       # folder on Python's import path. The image sets no PYTHONPATH
       # (VERSIONS.md), so this adds a value and replaces nothing.
       PYTHONPATH: /home/jovyan/work
+  pandas:
+    environment:
+      # The same for the Pandas baseline container, so the watcher
+      # (work/jobs/measure_pandas_baseline.py) can save its report through
+      # kloudkart.reports. Checked empty in this container before adding it
+      # (2026-12-16). The analyst's script imports nothing from kloudkart, and
+      # the container's CPU and memory limits are unchanged.
+      PYTHONPATH: /home/jovyan/work
