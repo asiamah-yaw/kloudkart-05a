@@ -1,30 +1,30 @@
 # pandas_baseline on dataset 'scale_0.02'
-# started 2026-12-16 10:10:55 UTC
+# started 2026-12-16 11:57:15 UTC
 # script and arguments: /home/jovyan/work/jobs/measure_pandas_baseline.py --data dev
 # container limits: 2 CPUs, 2 GiB memory
 
 Adwoa's script, unchanged: /home/jovyan/baseline/analyst_promo_report.py
 Data: /home/jovyan/data/dev (generator scale 0.02)
-memory.max 2,048 MiB; memory.swap.max 0; samples every 1 s; stopped after 60 min if still running
+memory.max 2,048 MiB; memory.swap.max 0; memory.high max; samples every 1 s; stopped after 60 min if still running
 
 What her script printed (seconds since it started):
-  [     0.8 s] reading 9,198 files from /home/jovyan/data/dev/clickstream
-  [    38.3 s] reading 25 files from /home/jovyan/data/dev/orders
-  [    38.7 s] loaded 2,165,073 events and 106,023 order lines in 38s
-  [    40.3 s] wrote 74 promotions to /home/jovyan/work/reports/pandas_baseline_scale_0.02_output.csv in 40s
+  [     0.7 s] reading 9,198 files from /home/jovyan/data/dev/clickstream
+  [    31.9 s] reading 25 files from /home/jovyan/data/dev/orders
+  [    32.3 s] loaded 2,165,073 events and 106,023 order lines in 32s
+  [    33.8 s] wrote 74 promotions to /home/jovyan/work/reports/pandas_baseline_scale_0.02_output.csv in 33s
 
 == How it ended
   outcome                         finished
   exit code                       0 (a shell shows a kill by signal 9 as 137)
   out-of-memory kills             0 (memory.events oom_kill)
-  time                            41.1 s
-  last line it printed            wrote 74 promotions to /home/jovyan/work/reports/pandas_baseline_scale_0.02_output.csv in 40s
+  time                            34.1 s
+  last line it printed            wrote 74 promotions to /home/jovyan/work/reports/pandas_baseline_scale_0.02_output.csv in 33s
 
 == Memory (MiB; the container limit is 2,048 MiB with no swap)
-  her peak memory (ru_maxrss)     1,533.0  (memory her process really held)
-  highest anon sampled            1,431.2  (file cache at that moment 108.3)
-  memory.peak (container)         1,582.1  (anon + file cache + kernel, highest ever)
-  last sample before the end      at 40.1 s: memory 1,124.4, anon 1,006.4, file 110.5, her VmRSS 1075.3, her VmHWM 1533.0
+  her peak memory (ru_maxrss)     1,519.7  (memory her process really held)
+  highest anon sampled            1,164.4  (file cache at that moment 0.8)
+  memory.peak (container)         1,461.9  (anon + file cache + kernel, highest ever)
+  last sample before the end      at 33.1 s: memory 956.0, anon 948.2, file 0.8, her VmRSS 1015.4, her VmHWM 1519.7
   File cache is given back when memory runs short; anon is not. A kill means anon could no
   longer fit, so her peak memory and anon explain a kill, and memory.peak alone does not.
 

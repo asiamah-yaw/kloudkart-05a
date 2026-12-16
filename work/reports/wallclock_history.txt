@@ -10,3 +10,10 @@
 2026-12-16 09:29:35 UTC  check_promotion_performance history  exit 0  45 s
 2026-12-16 09:31:05 UTC  check_raw_contract history  exit 0  90 s
 2026-12-16 09:31:24 UTC  table_state history  exit 0  19 s
+
+# Spark baseline before M1: repeat full rebuild on the current layout (no tuning)
+2026-12-16 11:29:30 UTC  smoke test  exit 0  30 s
+2026-12-16 11:49:35 UTC  rebuild_all history (repeat 2)  exit 0  1205 s
+2026-12-16 11:52:34 UTC  check_curated history  exit 0  179 s
+2026-12-16 11:53:28 UTC  export_reference_figures history  exit 0  53 s
+2026-12-16 11:53:50 UTC  table_state history  exit 0  23 s

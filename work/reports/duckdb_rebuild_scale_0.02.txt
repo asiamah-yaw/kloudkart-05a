@@ -1,6 +1,6 @@
 # duckdb_rebuild on dataset 'scale_0.02'
-# started 2026-12-16 11:23:45 UTC
-# script and arguments: /home/jovyan/work/jobs/duckdb_rebuild.py --data dev --reference dev
+# started 2026-12-16 12:00:18 UTC
+# script and arguments: /home/jovyan/work/jobs/duckdb_rebuild.py --data dev --reference dev --memory-limit 1.5GB
 # container limits: 2 CPUs, 2 GiB memory
 
 # DuckDB 1.5.6, installed with: docker compose --profile baseline run --rm --entrypoint pip pandas install --target /home/jovyan/work/.deps/duckdb-1.5.6 duckdb==1.5.6
@@ -10,11 +10,11 @@
 DuckDB rebuild of /home/jovyan/data/dev
 
 == Stages
-  stage contract check            3.3 s
+  stage contract check            2.1 s
   stage reference                 0.1 s
-  stage events                   16.8 s
-  stage order lines               1.1 s
-  stage corrections               0.0 s
+  stage events                   14.8 s
+  stage order lines               1.3 s
+  stage corrections               0.1 s
   stage promotion figures         0.2 s
   stage month figures             0.1 s
 
@@ -37,8 +37,8 @@ DuckDB rebuild of /home/jovyan/data/dev
   corrections    rejected   correction_order_not_found                5
 
 3,717 figures written to /home/jovyan/work/reports/figures_duckdb_scale_0.02.csv
-Total including Python start-up and imports: 24.2 s
-Database file: 66.0 MiB
+Total including Python start-up and imports: 21.1 s
+Database file: 66.3 MiB
 
 == Compared with the Spark pipeline's figures (figures_spark_dev.csv)
   figures that match: 3,717; that differ: 0

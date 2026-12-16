@@ -1,9 +1,10 @@
 # rebuild_all on dataset 'history'
-# started 2026-12-15 19:00:43 UTC
+# started 2026-12-16 11:29:41 UTC
 # script and arguments: /home/jovyan/work/jobs/rebuild_all.py --dataset history
 # Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
 
-Rebuild of /home/jovyan/data/history into lake.kk (run f86c6f5183fc4423a1e588b7591d7281)
+Rebuild of /home/jovyan/data/history into lake.kk (run 4ed96a99510244b78e94a8e5550f2a5e)
 
 == Stage: reference
   products: raw rows, all written to lake.kk.products                       1,200
@@ -14,7 +15,7 @@ Rebuild of /home/jovyan/data/history into lake.kk (run f86c6f5183fc4423a1e588b75
   events: raw rows read (both storefronts)                            107,923,388
   events: curated rows written to lake.kk.events                      107,493,310
   events: rows rejected to lake.kk.rejected                               430,078
-  (events took 1014 s)
+  (events took 1044 s)
 
 == Stage: order lines
   order lines: raw rows read (both export versions)                     5,310,290
@@ -23,17 +24,17 @@ Rebuild of /home/jovyan/data/history into lake.kk (run f86c6f5183fc4423a1e588b75
   order lines: order time corrected by one hour (DR-20)                 1,274,179
   order lines: pending and not yet settled (DR-24)                        554,092
   order lines: bulk account (DR-25)                                        35,637
-  (order lines took 103 s)
+  (order lines took 124 s)
 
 == Stage: corrections
   corrections: rows in Finance's list                                       1,891
   corrections: applied, one per order line (DR-26)                          1,884
   corrections: rows rejected to lake.kk.rejected                                7
-  order_lines snapshot before corrections: 800289342426591041
-  order_lines snapshot after corrections:  2695208064265501175
+  order_lines snapshot before corrections: 2031813884942946252
+  order_lines snapshot after corrections:  294433780497426375
   total discount before: 113329123.69 GHS; after: 113676706.20 GHS; added by the corrections: 347582.51 GHS
-  before, for an auditor: SELECT SUM(discount_ghs) FROM lake.kk.order_lines VERSION AS OF 800289342426591041
-  (corrections took 16 s)
+  before, for an auditor: SELECT SUM(discount_ghs) FROM lake.kk.order_lines VERSION AS OF 2031813884942946252
+  (corrections took 17 s)
 
 == Reconciliation (raw = curated or applied + rejected, checked per source)
   source         measure    reason                                 rows
@@ -53,4 +54,4 @@ Rebuild of /home/jovyan/data/history into lake.kk (run f86c6f5183fc4423a1e588b75
   corrections    rejected   correction_order_not_found                5
   corrections    rejected   duplicate_correction                      2
 
-Run f86c6f5183fc4423a1e588b7591d7281 succeeded in 1137 s
+Run 4ed96a99510244b78e94a8e5550f2a5e succeeded in 1190 s

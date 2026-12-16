@@ -1,0 +1,2 @@
+started_utc,data,scale,duckdb,memory_limit,outcome,same_figures_as_spark,exit_code,oom_kills,seconds,memory_peak_mib,peak_rss_mib,highest_anon_mib,spill_peak_mib,database_peak_mib,written_mib,last_line
+2026-12-16 12:00:16,dev,0.02,1.5.6,1.5GB,finished,yes,0,0,23.0,1486.0,1456.5,1387.8,0.0,67.8,78.1,Report saved to /home/jovyan/work/reports/duckdb_rebuild_scale_0.02.txt

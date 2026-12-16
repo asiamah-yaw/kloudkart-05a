@@ -4,7 +4,10 @@ The Spark pipeline's figures (jobs/export_reference_figures.py) and the DuckDB
 rebuild's (jobs/duckdb_rebuild.py) are both written as rows of section, key,
 measure and value, with every value turned into text by text() below. A
 comparison is then text against text, so two engines can never seem to agree,
-or disagree, because of how a number was printed.
+or disagree, because of how a number was printed. Every line ends with "\\n"
+on every machine, so two files with the same figures have the same
+fingerprint (SHA-256), whatever the operating system or Git does with line
+endings.
 
 Standard library only, so it runs in both the spark and the pandas containers.
 """
@@ -35,7 +38,7 @@ def write(path, rows):
     """Write (section, key, measure, value) rows, sorted, with every value as text(); return how many."""
     lines = sorted((section, key, measure, text(value)) for section, key, measure, value in rows)
     with open(path, "w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")  # the same bytes on every machine, so fingerprints compare
         writer.writerow(COLUMNS)
         writer.writerows(lines)
     return len(lines)
