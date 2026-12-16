@@ -23,3 +23,9 @@
 2026-12-16 12:20:08 UTC  measure_duckdb history  exit 0  1056 s
 2026-12-16 12:38:43 UTC  measure_duckdb history (rerun, machine kept awake)  exit 0  335 s
 2026-12-16 12:45:38 UTC  query_recent_days history (month partitions)  exit 0  59 s
+2026-12-16 13:22:29 UTC  evolve_layout history  exit 0  39 s
+2026-12-16 13:23:08 UTC  reprocess_month history 2026-09 (day layout)  exit 0  419 s
+2026-12-16 13:30:06 UTC  check_month_equals_rebuild history 2026-09  exit 0  341 s
+2026-12-16 13:35:47 UTC  check_curated history  exit 0  345 s
+2026-12-16 13:41:33 UTC  query_recent_days history 90d (day partitions)  exit 0  78 s
+2026-12-16 13:42:50 UTC  query_recent_days history 7d (day partitions)  exit 0  52 s

@@ -1,0 +1,20 @@
+# evolve_layout on dataset 'history'
+# started 2026-12-16 13:22:54 UTC
+# script and arguments: /home/jovyan/work/jobs/evolve_layout.py --dataset history
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Layout change in place on lake.kk (DR-36): no data rewritten
+
+== lake.kk.events: months(event_ts) -> days(event_ts)
+  before: layout ['months(event_ts)']; current snapshot 1187508625760447804
+    spec 0: 26 files, 107,493,310 rows
+  after: layout ['days(event_ts)']; current snapshot 1187508625760447804
+    spec 0: 26 files, 107,493,310 rows
+PASS  lake.kk.events layout is now ['days(event_ts)'] (expected ['days(event_ts)'])
+PASS  lake.kk.events current snapshot unchanged: 1187508625760447804 (no data written)
+PASS  lake.kk.events files unchanged: [(0, 26, 107493310)] (nothing rewritten)
+
+New writes use the new layout. Existing files keep their earlier layout until a month reprocess or a full rebuild replaces them.
+
+All checks passed

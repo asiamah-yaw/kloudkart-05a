@@ -14,6 +14,12 @@ What it tries (each with the same call the pipeline makes):
   5. read the table as it was before the MERGE (VERSION AS OF)
   6. replace one month of a month-partitioned table, leaving the other months
      untouched (writeTo(...).overwrite(month range), DR-30)
+  7. change a month-partitioned table to day partitions in place: same
+     snapshot, every existing file keeps its month layout
+     (tables.replace_partition_field, tables.partition_spec, DR-36)
+  8. then replace one month of it by time range: the old month's rows are
+     gone, the new rows use the day layout, no row is there twice, the other
+     month is untouched (DR-30 after DR-36)
 
 Safety:
   - It writes only in its own namespace, lake.smoke_test, and refuses to run
@@ -71,6 +77,9 @@ CORRECTION_ROWS = [
 # Step 6: January 2025 replaced by one new row; February's row must stay.
 JANUARY = ("2025-01-01 00:00:00", "2025-02-01 00:00:00")
 JANUARY_ROWS = [("O1", 9, datetime(2025, 1, 20, 12, 0), Decimal("9.00"))]
+# Steps 7 and 8: the same change DR-36 makes to events, on this table's time column.
+LAYOUT_TABLE = f"{NAMESPACE}.layout"
+EARLIER_LAYOUT, NEW_LAYOUT = "months(order_ts)", "days(order_ts)"
 
 
 def guard():
@@ -101,7 +110,7 @@ def warehouse_folder(spark):
 
 def clean_up(spark):
     """Drop the smoke tables with their files, then the namespace. Safe when nothing is there."""
-    for table in (SMOKE.order_lines, SMOKE.rejected):
+    for table in (SMOKE.order_lines, SMOKE.rejected, LAYOUT_TABLE):
         spark.sql(f"DROP TABLE IF EXISTS {table} PURGE")
     spark.sql(f"DROP NAMESPACE IF EXISTS {NAMESPACE}")
 
@@ -181,6 +190,34 @@ def step_month_overwrite(spark, state):
         f"rows after replacing January 2025: {rows} (expected January's new O1/9, and February's O2/1 untouched)")
 
 
+def records_by_spec(spark, table):
+    """[(spec_id, rows)] of the table's current data files: which layout each row was written with."""
+    return [(row["spec_id"], row["records"]) for row in tbl.files_by_spec(spark, table)]
+
+
+def step_layout_change(spark, state):
+    tbl.replace_table(spark, spark.createDataFrame(LINE_ROWS, LINES), LAYOUT_TABLE, EARLIER_LAYOUT)
+    before = tbl.partition_spec(spark, LAYOUT_TABLE), tbl.current_snapshot_id(spark, LAYOUT_TABLE)
+    tbl.replace_partition_field(spark, LAYOUT_TABLE, EARLIER_LAYOUT, NEW_LAYOUT)
+    after = tbl.partition_spec(spark, LAYOUT_TABLE), tbl.current_snapshot_id(spark, LAYOUT_TABLE)
+    by_spec = records_by_spec(spark, LAYOUT_TABLE)
+    return (before[0] == [EARLIER_LAYOUT] and after[0] == [NEW_LAYOUT] and after[1] == before[1]
+            and by_spec == [(0, 3)]), (
+        f"layout {before[0]} -> {after[0]} (expected ['{EARLIER_LAYOUT}'] -> ['{NEW_LAYOUT}']); "
+        f"snapshot unchanged: {after[1] == before[1]}; rows by layout {by_spec} (expected [(0, 3)]: nothing rewritten)")
+
+
+def step_layout_month(spark, state):
+    start, end = [F.lit(moment).cast("timestamp") for moment in JANUARY]
+    january = spark.createDataFrame(JANUARY_ROWS, LINES)
+    january.writeTo(LAYOUT_TABLE).overwrite((F.col("order_ts") >= start) & (F.col("order_ts") < end))
+    rows = sorted((r["order_id"], r["line_no"]) for r in spark.table(LAYOUT_TABLE).collect())
+    by_spec = records_by_spec(spark, LAYOUT_TABLE)
+    return rows == [("O1", 9), ("O2", 1)] and by_spec == [(0, 1), (1, 1)], (
+        f"rows after replacing January 2025: {rows} (expected O1/9 and O2/1, each once); "
+        f"rows by layout {by_spec} (expected [(0, 1), (1, 1)]: February still by month, January's new row by day)")
+
+
 def step_cleanup(spark, state):
     clean_up(spark)
     namespaces = sorted(r[0] for r in spark.sql(f"SHOW NAMESPACES IN {tbl.CATALOG}").collect())
@@ -205,10 +242,12 @@ STEPS = [
     ("time_travel", "5. read the table as it was before the MERGE (VERSION AS OF)", ["merge"], step_time_travel),
     ("month", "6. replace one month of a month-partitioned table, others untouched",
      ["snapshots", "time_travel"], step_month_overwrite),
+    ("layout", "7. change month partitions to days in place, nothing rewritten", ["setup"], step_layout_change),
+    ("layout_month", "8. replace one month across the two layouts, no row twice", ["layout"], step_layout_month),
 ]
 FINAL_STEPS = [
-    ("cleanup", "7. smoke tables, files and namespace removed", [], step_cleanup),
-    ("untouched", "8. dev and history tables unchanged", [], step_untouched),
+    ("cleanup", "9. smoke tables, files and namespace removed", [], step_cleanup),
+    ("untouched", "10. dev and history tables unchanged", [], step_untouched),
 ]
 
 

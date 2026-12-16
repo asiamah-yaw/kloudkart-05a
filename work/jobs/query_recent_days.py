@@ -67,12 +67,6 @@ def order_lines_sql(tables, start, end):
             f"WHERE o.order_ts >= TIMESTAMP '{start}' AND o.order_ts < TIMESTAMP '{end}' GROUP BY 1, 2")
 
 
-def table_files(spark, table):
-    """Data files and bytes of a table now, by partition spec (after partition evolution, old files keep the old spec)."""
-    return spark.sql(f"SELECT spec_id, count(*) AS files, sum(file_size_in_bytes) AS bytes, "
-                     f"sum(record_count) AS records FROM {table}.files GROUP BY spec_id ORDER BY spec_id").collect()
-
-
 def run_query(spark, report, name, table, sql):
     """Run the query RUNS times; print time and what Spark read from table each time; return the last result's rows."""
     report.line(f"\n== {name}")
@@ -117,7 +111,7 @@ def main():
                     f"from {start} to before {end} (UTC), by day and category; {RUNS} runs each")
         for table in (tables.events, tables.order_lines):
             report.line(f"\nData files of {table} now, by partition spec:")
-            for row in table_files(spark, table):
+            for row in tbl.files_by_spec(spark, table):
                 report.line(f"  spec {row['spec_id']}: {row['files']:,} files, {row['bytes'] / MIB:,.1f} MiB, "
                             f"{row['records']:,} rows")
         answer = []

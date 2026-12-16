@@ -1,4 +1,4 @@
-"""Names and layouts of the curated Iceberg tables, and how to find their snapshots, defined once (DR-08, DR-27, DR-28, DR-29, DR-31).
+"""Names and layouts of the curated Iceberg tables, and how to find their snapshots, defined once (DR-08, DR-27, DR-28, DR-29, DR-31, DR-36).
 
 The dev copy builds into lake.kk_dev and lake.ops_dev, the full history into
 lake.kk and lake.ops, so building or testing on dev never touches the tables
@@ -13,11 +13,17 @@ from kloudkart import times
 CATALOG = "lake"
 _NAMESPACES = {"dev": ("kk_dev", "ops_dev"), "history": ("kk", "ops")}
 
-# DR-27: month partitions for the two big tables. DR-28: rejected rows by source.
+# DR-27: month partitions for the two big tables. DR-36 (mid-lab M1): events by day,
+# changed in place on the existing tables by jobs/evolve_layout.py; order lines stay
+# by month. DR-28: rejected rows by source. A full rebuild writes these layouts.
 PARTITIONS = {
-    "events": "months(event_ts)",
+    "events": "days(event_ts)",
     "order_lines": "months(order_ts)",
     "rejected": "source",
+}
+# The layouts DR-36 replaced, which evolve_layout.py changes in place to PARTITIONS.
+EARLIER_PARTITIONS = {
+    "events": "months(event_ts)",
 }
 
 REBUILD_JOB = "rebuild_all"  # the job name the full rebuild writes to ops.run_log
@@ -174,3 +180,38 @@ def corrections_snapshots(spark, tables):
         return None, None
     after = snapshot_at(spark, tables.order_lines, ended)
     return after, (parent_of(spark, tables.order_lines, after) if after else None)
+
+
+def partition_spec(spark, table):
+    """The table's current partition fields as Spark shows them, e.g. ['days(event_ts)']; [] if none.
+
+    Read from DESCRIBE TABLE's "# Partitioning" section, which lists the
+    current layout only. Files written under an earlier layout keep it: see
+    files_by_spec.
+    """
+    fields, inside = [], False
+    for row in spark.sql(f"DESCRIBE TABLE {table}").collect():
+        name = (row["col_name"] or "").strip()
+        if name == "# Partitioning":
+            inside = True
+        elif inside and name.startswith("Part "):
+            fields.append(row["data_type"].strip())
+        elif inside:
+            break
+    return fields
+
+
+def files_by_spec(spark, table):
+    """Rows (spec_id, files, bytes, records) of the table's current data files, one per layout (partition spec)."""
+    return spark.sql(f"SELECT spec_id, count(*) AS files, sum(file_size_in_bytes) AS bytes, "
+                     f"sum(record_count) AS records FROM {table}.files GROUP BY spec_id ORDER BY spec_id").collect()
+
+
+def replace_partition_field(spark, table, earlier, new):
+    """Change one partition field of the table's layout in place (DR-36).
+
+    A metadata change only: no data file is read or rewritten, and no new
+    snapshot is made. New writes use the new layout; existing files keep the
+    layout they were written with until a later write replaces them.
+    """
+    spark.sql(f"ALTER TABLE {table} REPLACE PARTITION FIELD {earlier} WITH {new}")

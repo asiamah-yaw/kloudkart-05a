@@ -1,5 +1,5 @@
 # check_curated on dataset 'history'
-# started 2026-12-16 11:49:48 UTC
+# started 2026-12-16 13:36:09 UTC
 # script and arguments: /home/jovyan/work/checks/check_curated.py --dataset history
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory
