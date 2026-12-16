@@ -29,3 +29,6 @@
 2026-12-16 13:35:47 UTC  check_curated history  exit 0  345 s
 2026-12-16 13:41:33 UTC  query_recent_days history 90d (day partitions)  exit 0  78 s
 2026-12-16 13:42:50 UTC  query_recent_days history 7d (day partitions)  exit 0  52 s
+2026-12-16 13:49:03 UTC  query_recent_days history 90d (day partitions, repeat)  exit 0  93 s
+2026-12-16 13:50:37 UTC  query_recent_days history 7d (day partitions, repeat)  exit 0  64 s
+2026-12-16 14:46:32 UTC  compare_layouts history (A/B, tag pre_m1_month_layout)  exit 0  188 s

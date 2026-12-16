@@ -201,10 +201,15 @@ def partition_spec(spark, table):
     return fields
 
 
-def files_by_spec(spark, table):
-    """Rows (spec_id, files, bytes, records) of the table's current data files, one per layout (partition spec)."""
+def files_by_spec(spark, table, as_of=None):
+    """Rows (spec_id, files, bytes, records) of the table's data files, one per layout (partition spec).
+
+    The files as the table is now, or, with as_of (a tag name), as they were
+    at that tag.
+    """
+    at = f" VERSION AS OF '{as_of}'" if as_of else ""
     return spark.sql(f"SELECT spec_id, count(*) AS files, sum(file_size_in_bytes) AS bytes, "
-                     f"sum(record_count) AS records FROM {table}.files GROUP BY spec_id ORDER BY spec_id").collect()
+                     f"sum(record_count) AS records FROM {table}.files{at} GROUP BY spec_id ORDER BY spec_id").collect()
 
 
 def replace_partition_field(spark, table, earlier, new):
@@ -215,3 +220,20 @@ def replace_partition_field(spark, table, earlier, new):
     layout they were written with until a later write replaces them.
     """
     spark.sql(f"ALTER TABLE {table} REPLACE PARTITION FIELD {earlier} WITH {new}")
+
+
+def create_tag(spark, table, name, snapshot_id):
+    """Name a snapshot with a tag; nothing happens if the tag already exists.
+
+    A tag made without a retention period is kept until it is dropped, so
+    snapshot clean-up (expire_snapshots) never removes the snapshot it names.
+    Read it with VERSION AS OF '<name>'.
+    """
+    spark.sql(f"ALTER TABLE {table} CREATE TAG IF NOT EXISTS `{name}` AS OF VERSION {snapshot_id}")
+
+
+def tag_snapshot(spark, table, name):
+    """(snapshot id, max age in ms or None when kept forever) of the table's tag, or (None, None) if absent."""
+    row = spark.sql(f"SELECT snapshot_id, max_reference_age_in_ms FROM {table}.refs "
+                    f"WHERE name = '{name}' AND type = 'TAG'").first()
+    return (row["snapshot_id"], row["max_reference_age_in_ms"]) if row else (None, None)

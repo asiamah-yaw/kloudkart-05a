@@ -20,6 +20,9 @@ What it tries (each with the same call the pipeline makes):
   8. then replace one month of it by time range: the old month's rows are
      gone, the new rows use the day layout, no row is there twice, the other
      month is untouched (DR-30 after DR-36)
+  9. tag the snapshot from before the MERGE, after later writes, and read the
+     table and its file list at that tag; tagging again changes nothing
+     (tables.create_tag, tables.tag_snapshot, tables.files_by_spec as_of)
 
 Safety:
   - It writes only in its own namespace, lake.smoke_test, and refuses to run
@@ -80,6 +83,8 @@ JANUARY_ROWS = [("O1", 9, datetime(2025, 1, 20, 12, 0), Decimal("9.00"))]
 # Steps 7 and 8: the same change DR-36 makes to events, on this table's time column.
 LAYOUT_TABLE = f"{NAMESPACE}.layout"
 EARLIER_LAYOUT, NEW_LAYOUT = "months(order_ts)", "days(order_ts)"
+# Step 9: a tag kept forever on the snapshot before the MERGE.
+SMOKE_TAG = "smoke_before_merge"
 
 
 def guard():
@@ -218,6 +223,18 @@ def step_layout_month(spark, state):
         f"rows by layout {by_spec} (expected [(0, 1), (1, 1)]: February still by month, January's new row by day)")
 
 
+def step_tag(spark, state):
+    tbl.create_tag(spark, SMOKE.order_lines, SMOKE_TAG, state["before"])
+    tbl.create_tag(spark, SMOKE.order_lines, SMOKE_TAG, state["before"])  # again: must change nothing
+    tagged, max_age = tbl.tag_snapshot(spark, SMOKE.order_lines, SMOKE_TAG)
+    then = spark.sql(f"SELECT discount_ghs FROM {SMOKE.order_lines} VERSION AS OF '{SMOKE_TAG}' "
+                     f"WHERE order_id = 'O1' AND line_no = 1").first()["discount_ghs"]
+    rows_then = sum(row["records"] for row in tbl.files_by_spec(spark, SMOKE.order_lines, as_of=SMOKE_TAG))
+    return tagged == state["before"] and max_age is None and then == Decimal("1.00") and rows_then == 3, (
+        f"tag on {tagged} (expected {state['before']}); max age {max_age} (expected None: kept forever); "
+        f"O1/1 discount at the tag {then} (expected 1.00); rows in the tag's files {rows_then} (expected 3)")
+
+
 def step_cleanup(spark, state):
     clean_up(spark)
     namespaces = sorted(r[0] for r in spark.sql(f"SHOW NAMESPACES IN {tbl.CATALOG}").collect())
@@ -244,10 +261,11 @@ STEPS = [
      ["snapshots", "time_travel"], step_month_overwrite),
     ("layout", "7. change month partitions to days in place, nothing rewritten", ["setup"], step_layout_change),
     ("layout_month", "8. replace one month across the two layouts, no row twice", ["layout"], step_layout_month),
+    ("tag", "9. tag an earlier snapshot, read the table and its files at the tag", ["merge", "month"], step_tag),
 ]
 FINAL_STEPS = [
-    ("cleanup", "9. smoke tables, files and namespace removed", [], step_cleanup),
-    ("untouched", "10. dev and history tables unchanged", [], step_untouched),
+    ("cleanup", "10. smoke tables, files and namespace removed", [], step_cleanup),
+    ("untouched", "11. dev and history tables unchanged", [], step_untouched),
 ]
 
 

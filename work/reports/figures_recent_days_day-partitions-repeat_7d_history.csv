@@ -1,0 +1,141 @@
+section,key,measure,value
+recent_events,2026-09-24|Appliances,cart_adds,1957
+recent_events,2026-09-24|Appliances,purchases,917
+recent_events,2026-09-24|Appliances,views,13826
+recent_events,2026-09-24|Fashion,cart_adds,5825
+recent_events,2026-09-24|Fashion,purchases,2671
+recent_events,2026-09-24|Fashion,views,42292
+recent_events,2026-09-24|Groceries,cart_adds,3105
+recent_events,2026-09-24|Groceries,purchases,1486
+recent_events,2026-09-24|Groceries,views,23110
+recent_events,2026-09-24|Phones and Accessories,cart_adds,6566
+recent_events,2026-09-24|Phones and Accessories,purchases,3090
+recent_events,2026-09-24|Phones and Accessories,views,46899
+recent_events,2026-09-25|Appliances,cart_adds,2082
+recent_events,2026-09-25|Appliances,purchases,910
+recent_events,2026-09-25|Appliances,views,15391
+recent_events,2026-09-25|Fashion,cart_adds,6404
+recent_events,2026-09-25|Fashion,purchases,2957
+recent_events,2026-09-25|Fashion,views,47225
+recent_events,2026-09-25|Groceries,cart_adds,3505
+recent_events,2026-09-25|Groceries,purchases,1630
+recent_events,2026-09-25|Groceries,views,25612
+recent_events,2026-09-25|Phones and Accessories,cart_adds,6953
+recent_events,2026-09-25|Phones and Accessories,purchases,3238
+recent_events,2026-09-25|Phones and Accessories,views,52035
+recent_events,2026-09-26|Appliances,cart_adds,2179
+recent_events,2026-09-26|Appliances,purchases,1005
+recent_events,2026-09-26|Appliances,views,16175
+recent_events,2026-09-26|Fashion,cart_adds,6526
+recent_events,2026-09-26|Fashion,purchases,2984
+recent_events,2026-09-26|Fashion,views,48110
+recent_events,2026-09-26|Groceries,cart_adds,3565
+recent_events,2026-09-26|Groceries,purchases,1681
+recent_events,2026-09-26|Groceries,views,26357
+recent_events,2026-09-26|Phones and Accessories,cart_adds,7272
+recent_events,2026-09-26|Phones and Accessories,purchases,3316
+recent_events,2026-09-26|Phones and Accessories,views,53200
+recent_events,2026-09-27|Appliances,cart_adds,1710
+recent_events,2026-09-27|Appliances,purchases,814
+recent_events,2026-09-27|Appliances,views,12498
+recent_events,2026-09-27|Fashion,cart_adds,5122
+recent_events,2026-09-27|Fashion,purchases,2403
+recent_events,2026-09-27|Fashion,views,37009
+recent_events,2026-09-27|Groceries,cart_adds,2834
+recent_events,2026-09-27|Groceries,purchases,1365
+recent_events,2026-09-27|Groceries,views,20704
+recent_events,2026-09-27|Phones and Accessories,cart_adds,5653
+recent_events,2026-09-27|Phones and Accessories,purchases,2635
+recent_events,2026-09-27|Phones and Accessories,views,41147
+recent_events,2026-09-28|Appliances,cart_adds,1917
+recent_events,2026-09-28|Appliances,purchases,886
+recent_events,2026-09-28|Appliances,views,13834
+recent_events,2026-09-28|Fashion,cart_adds,5676
+recent_events,2026-09-28|Fashion,purchases,2624
+recent_events,2026-09-28|Fashion,views,41509
+recent_events,2026-09-28|Groceries,cart_adds,3113
+recent_events,2026-09-28|Groceries,purchases,1458
+recent_events,2026-09-28|Groceries,views,22735
+recent_events,2026-09-28|Phones and Accessories,cart_adds,6325
+recent_events,2026-09-28|Phones and Accessories,purchases,2894
+recent_events,2026-09-28|Phones and Accessories,views,46392
+recent_events,2026-09-29|Appliances,cart_adds,1855
+recent_events,2026-09-29|Appliances,purchases,857
+recent_events,2026-09-29|Appliances,views,13326
+recent_events,2026-09-29|Fashion,cart_adds,5489
+recent_events,2026-09-29|Fashion,purchases,2513
+recent_events,2026-09-29|Fashion,views,40804
+recent_events,2026-09-29|Groceries,cart_adds,3001
+recent_events,2026-09-29|Groceries,purchases,1405
+recent_events,2026-09-29|Groceries,views,22230
+recent_events,2026-09-29|Phones and Accessories,cart_adds,6202
+recent_events,2026-09-29|Phones and Accessories,purchases,2931
+recent_events,2026-09-29|Phones and Accessories,views,45050
+recent_events,2026-09-30|Appliances,cart_adds,1879
+recent_events,2026-09-30|Appliances,purchases,854
+recent_events,2026-09-30|Appliances,views,13626
+recent_events,2026-09-30|Fashion,cart_adds,5757
+recent_events,2026-09-30|Fashion,purchases,2714
+recent_events,2026-09-30|Fashion,views,41683
+recent_events,2026-09-30|Groceries,cart_adds,3134
+recent_events,2026-09-30|Groceries,purchases,1492
+recent_events,2026-09-30|Groceries,views,22306
+recent_events,2026-09-30|Phones and Accessories,cart_adds,6269
+recent_events,2026-09-30|Phones and Accessories,purchases,2872
+recent_events,2026-09-30|Phones and Accessories,views,45630
+recent_order_lines,2026-09-24|Appliances,lines,918
+recent_order_lines,2026-09-24|Appliances,revenue_primary_ghs,2787220.05
+recent_order_lines,2026-09-24|Fashion,lines,2671
+recent_order_lines,2026-09-24|Fashion,revenue_primary_ghs,903983.72
+recent_order_lines,2026-09-24|Groceries,lines,1486
+recent_order_lines,2026-09-24|Groceries,revenue_primary_ghs,146796.62
+recent_order_lines,2026-09-24|Phones and Accessories,lines,3089
+recent_order_lines,2026-09-24|Phones and Accessories,revenue_primary_ghs,3404749.13
+recent_order_lines,2026-09-25|Appliances,lines,910
+recent_order_lines,2026-09-25|Appliances,revenue_primary_ghs,2898568.73
+recent_order_lines,2026-09-25|Fashion,lines,2956
+recent_order_lines,2026-09-25|Fashion,revenue_primary_ghs,895234.61
+recent_order_lines,2026-09-25|Groceries,lines,1630
+recent_order_lines,2026-09-25|Groceries,revenue_primary_ghs,203560.01
+recent_order_lines,2026-09-25|Phones and Accessories,lines,3238
+recent_order_lines,2026-09-25|Phones and Accessories,revenue_primary_ghs,4113606.08
+recent_order_lines,2026-09-26|Appliances,lines,1005
+recent_order_lines,2026-09-26|Appliances,revenue_primary_ghs,4723845.22
+recent_order_lines,2026-09-26|Fashion,lines,2985
+recent_order_lines,2026-09-26|Fashion,revenue_primary_ghs,1124372.77
+recent_order_lines,2026-09-26|Groceries,lines,1681
+recent_order_lines,2026-09-26|Groceries,revenue_primary_ghs,198339.36
+recent_order_lines,2026-09-26|Phones and Accessories,lines,3316
+recent_order_lines,2026-09-26|Phones and Accessories,revenue_primary_ghs,5401341.49
+recent_order_lines,2026-09-27|Appliances,lines,814
+recent_order_lines,2026-09-27|Appliances,revenue_primary_ghs,3179515.68
+recent_order_lines,2026-09-27|Fashion,lines,2402
+recent_order_lines,2026-09-27|Fashion,revenue_primary_ghs,1040438.99
+recent_order_lines,2026-09-27|Groceries,lines,1365
+recent_order_lines,2026-09-27|Groceries,revenue_primary_ghs,121308.50
+recent_order_lines,2026-09-27|Phones and Accessories,lines,2636
+recent_order_lines,2026-09-27|Phones and Accessories,revenue_primary_ghs,4592451.66
+recent_order_lines,2026-09-28|Appliances,lines,886
+recent_order_lines,2026-09-28|Appliances,revenue_primary_ghs,2104193.27
+recent_order_lines,2026-09-28|Fashion,lines,2625
+recent_order_lines,2026-09-28|Fashion,revenue_primary_ghs,808949.47
+recent_order_lines,2026-09-28|Groceries,lines,1457
+recent_order_lines,2026-09-28|Groceries,revenue_primary_ghs,124307.44
+recent_order_lines,2026-09-28|Phones and Accessories,lines,2892
+recent_order_lines,2026-09-28|Phones and Accessories,revenue_primary_ghs,4139990.16
+recent_order_lines,2026-09-29|Appliances,lines,857
+recent_order_lines,2026-09-29|Appliances,revenue_primary_ghs,2673115.23
+recent_order_lines,2026-09-29|Fashion,lines,2513
+recent_order_lines,2026-09-29|Fashion,revenue_primary_ghs,883249.49
+recent_order_lines,2026-09-29|Groceries,lines,1406
+recent_order_lines,2026-09-29|Groceries,revenue_primary_ghs,216402.76
+recent_order_lines,2026-09-29|Phones and Accessories,lines,2933
+recent_order_lines,2026-09-29|Phones and Accessories,revenue_primary_ghs,4390388.89
+recent_order_lines,2026-09-30|Appliances,lines,854
+recent_order_lines,2026-09-30|Appliances,revenue_primary_ghs,4759029.18
+recent_order_lines,2026-09-30|Fashion,lines,2714
+recent_order_lines,2026-09-30|Fashion,revenue_primary_ghs,1067573.34
+recent_order_lines,2026-09-30|Groceries,lines,1492
+recent_order_lines,2026-09-30|Groceries,revenue_primary_ghs,280621.92
+recent_order_lines,2026-09-30|Phones and Accessories,lines,2872
+recent_order_lines,2026-09-30|Phones and Accessories,revenue_primary_ghs,4804378.90

@@ -1,0 +1,31 @@
+# query_recent_days_day-partitions-repeat_7d on dataset 'history'
+# started 2026-12-16 13:51:12 UTC
+# script and arguments: /home/jovyan/work/jobs/query_recent_days.py --dataset history --label day-partitions-repeat --days 7
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Adwoa's question on lake.kk, layout 'day-partitions-repeat': the 7 days from 2026-09-24 00:00:00 to before 2026-10-01 00:00:00 (UTC), by day and category; 3 runs each
+
+Data files of lake.kk.events now, by partition spec:
+  spec 0: 25 files, 1,813.2 MiB, 102,064,026 rows
+  spec 1: 30 files, 79.0 MiB, 5,429,284 rows
+
+Data files of lake.kk.order_lines now, by partition spec:
+  spec 0: 24 files, 92.4 MiB, 5,089,479 rows
+
+== events
+  run   seconds  tasks      rows read  files chosen  files skipped  chosen MiB  shuffle MiB  spill MiB
+  1         6.4      6      1,191,466             7             48        17.6          0.0        0.0
+  2         2.1      6      1,191,466             7             48        17.6          0.0        0.0
+  3         1.8      6      1,191,466             7             48        17.6          0.0        0.0
+  result: 28 rows (day x category)
+
+== order_lines
+  run   seconds  tasks      rows read  files chosen  files skipped  chosen MiB  shuffle MiB  spill MiB
+  1         2.1      4        257,872             1             22         4.3          0.0        0.0
+  2         1.1      4        257,872             1             22         4.3          0.0        0.0
+  3         1.2      4        257,872             1             22         4.3          0.0        0.0
+  result: 28 rows (day x category)
+
+Answer: 140 figures written to /home/jovyan/work/reports/figures_recent_days_day-partitions-repeat_7d_history.csv
+Answer fingerprint (SHA-256): 8116537f4e9e1d9331027f401a3b6313eed98f8e251f1faadc0fcc81d1ed2153  (equal before and after a layout change = same answer)
