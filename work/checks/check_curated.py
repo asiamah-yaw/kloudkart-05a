@@ -7,6 +7,10 @@ Every check runs on its own: one that crashes prints ERROR with a short reason
 and the others still run. A table that cannot be read gives one ERROR line for
 its group, and the next group still runs.
 
+The snapshot before Finance's corrections (DR-31) is found from the run log:
+the order_lines snapshot current when the last full rebuild ended, and its
+parent. So month reprocesses written since (DR-30) cannot hide it.
+
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/checks/check_curated.py --dataset dev
 Output is also saved to work/reports/check_curated_<dataset>.txt.
@@ -88,16 +92,21 @@ def correction_checks(spark, tables, root):
     key = ["order_id", "line_no"]
 
     def recorded_discounts_kept():
-        _, before_corrections = tbl.latest_snapshot(spark, tables.order_lines)
+        # The snapshot before the last full rebuild's corrections, found from the run log, so a
+        # month reprocess written since cannot hide it (DR-30, DR-31).
+        after, before = tbl.corrections_snapshots(spark, tables)
+        if before is None:
+            raise ValueError("No snapshot before the corrections found: no successful full rebuild in the run "
+                             f"log, or its order_lines snapshot {after} has no parent.")
         # The same time-travel query the rebuild report gives an auditor.
-        lines_before = spark.sql(f"SELECT * FROM {tables.order_lines} VERSION AS OF {before_corrections}")
+        lines_before = spark.sql(f"SELECT * FROM {tables.order_lines} VERSION AS OF {before}")
         return (lines_before.join(corrections, key)
                 .filter(F.col("discount_ghs") == F.col("correct_discount_ghs")).count())
 
     return [
         ("DR-26", "every corrected line carries Finance's discount",
          lambda: lines.join(corrections, key).filter(F.col("discount_ghs") != F.col("correct_discount_ghs")).count()),
-        ("DR-31", "the snapshot before the corrections still holds the recorded discounts",
+        ("DR-31", "the snapshot before the last full rebuild's corrections still holds the recorded discounts",
          recorded_discounts_kept),
     ]
 

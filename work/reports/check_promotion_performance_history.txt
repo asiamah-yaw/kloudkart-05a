@@ -1,7 +1,8 @@
 # check_promotion_performance on dataset 'history'
-# started 2026-12-16 07:39:57 UTC
+# started 2026-12-16 09:29:02 UTC
 # script and arguments: /home/jovyan/work/checks/check_promotion_performance.py --dataset history
 # Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
 
 Checks of lake.kk.promotion_performance
 

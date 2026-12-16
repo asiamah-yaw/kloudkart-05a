@@ -1,0 +1,12 @@
+
+# history month proof run (stopwatch includes docker exec and Spark start-up)
+2026-12-16 09:13:51 UTC  smoke test  exit 0  24 s
+2026-12-16 09:17:24 UTC  reprocess 2024-11 history  exit 0  212 s
+2026-12-16 09:19:01 UTC  check 2024-11 history  exit 0  97 s
+2026-12-16 09:22:12 UTC  reprocess 2026-03 history  exit 0  191 s
+2026-12-16 09:24:29 UTC  check 2026-03 history  exit 0  137 s
+2026-12-16 09:26:02 UTC  check 2024-11 history again  exit 0  93 s
+2026-12-16 09:28:50 UTC  check_curated history  exit 1  168 s
+2026-12-16 09:29:35 UTC  check_promotion_performance history  exit 0  45 s
+2026-12-16 09:31:05 UTC  check_raw_contract history  exit 0  90 s
+2026-12-16 09:31:24 UTC  table_state history  exit 0  19 s

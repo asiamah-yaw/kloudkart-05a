@@ -26,25 +26,6 @@ from kloudkart.session import get_spark
 TIME_COLUMNS = {"events": "event_ts", "order_lines": "order_ts"}
 
 
-def last_rebuild_end(spark, tables):
-    """When the last successful full rebuild ended (UTC text), or None."""
-    row = (spark.table(tables.run_log).filter((F.col("job") == "rebuild_all") & (F.col("status") == "succeeded"))
-           .agg(F.date_format(F.max("logged_at"), times.SPARK_TEXT).alias("ended")).first())
-    return row["ended"]
-
-
-def snapshot_now(spark, table):
-    """The snapshot readers see now (latest in the table's history)."""
-    return spark.sql(f"SELECT snapshot_id FROM {table}.history ORDER BY made_current_at DESC LIMIT 1").first()["snapshot_id"]
-
-
-def snapshot_at(spark, table, moment):
-    """The snapshot that was current at a moment (UTC text)."""
-    row = spark.sql(f"SELECT snapshot_id FROM {table}.history WHERE made_current_at <= TIMESTAMP '{moment}' "
-                    f"ORDER BY made_current_at DESC LIMIT 1").first()
-    return row["snapshot_id"] if row else None
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dataset", choices=sorted(config.DATASETS), required=True)
@@ -61,7 +42,7 @@ def main():
                  f"work/jobs/rebuild_all.py --dataset {args.dataset}")
     with Report(f"check_month_equals_rebuild_{args.month}", args.dataset, spark.version) as report:
         report.line(f"Month {args.month} after reprocess, against the last full rebuild, in {tables.curated}\n")
-        rebuild_end = last_rebuild_end(spark, tables)
+        rebuild_end = tbl.last_success_end(spark, tables, tbl.REBUILD_JOB)
         report.line(f"Last successful full rebuild ended: {rebuild_end[:19] if rebuild_end else 'never'} UTC\n")
         checks = Checklist(report)
         if rebuild_end is None:
@@ -69,7 +50,8 @@ def main():
         else:
             for name, column in TIME_COLUMNS.items():
                 table = getattr(tables, name)
-                current, at_rebuild = snapshot_now(spark, table), snapshot_at(spark, table, rebuild_end)
+                current = tbl.current_snapshot_id(spark, table)
+                at_rebuild = tbl.snapshot_at(spark, table, rebuild_end)
                 now = spark.table(table)
                 then = spark.sql(f"SELECT * FROM {table} VERSION AS OF {at_rebuild}")
                 month = times.in_range(column, start, end)

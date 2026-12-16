@@ -1,0 +1,25 @@
+# reprocess_month_2024-11 on dataset 'history'
+# started 2026-12-16 09:14:02 UTC
+# script and arguments: /home/jovyan/work/jobs/reprocess_month.py --dataset history --month 2024-11
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Reprocess of 2024-11 (2024-11-01 to before 2024-12-01, UTC) from /home/jovyan/data/history into lake.kk (run fb89dc037b6b4f928983a3fd2f425965)
+
+== Stage: events
+  events: raw rows read from the folders that can hold the month (CLICKSTREAM_OLD)      8,445,989
+  events: rows written over the month in lake.kk.events                 3,439,383
+  events: rejected rows in the month, by reason (computed now / in the rejected table)
+    same
+  (events took 85 s)
+
+== Stage: order lines
+  order lines: raw rows read (every export)                             5,310,290
+  order lines: rows written over the month in lake.kk.order_lines         162,997
+  order lines: Finance's corrections applied in the month                       0
+  order lines: rejected rows in the month, by reason (computed now / in the rejected table)
+    same
+  (order lines took 112 s)
+
+Run fb89dc037b6b4f928983a3fd2f425965 succeeded. Total including Spark start-up: 208 s (target under 180 s: NOT met)
+Rejected rows of the month match the rejected table: yes

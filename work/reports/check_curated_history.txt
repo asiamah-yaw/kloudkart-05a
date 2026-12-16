@@ -1,7 +1,8 @@
 # check_curated on dataset 'history'
-# started 2026-12-16 05:08:20 UTC
+# started 2026-12-16 09:43:20 UTC
 # script and arguments: /home/jovyan/work/checks/check_curated.py --dataset history
 # Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
 
 Rules checked on lake.kk
 
@@ -21,6 +22,6 @@ Rules checked on lake.kk
   PASS   DR-24                   0  order_lines: a pending line exported under 7 days after its order is unsettled
   PASS   DR-25                   0  order_lines: is_bulk_account is true exactly for customer 100001
   PASS   DR-26                   0  corrections: every corrected line carries Finance's discount
-  PASS   DR-31                   0  corrections: the snapshot before the corrections still holds the recorded discounts
+  PASS   DR-31                   0  corrections: the snapshot before the last full rebuild's corrections still holds the recorded discounts
 
 All checks passed

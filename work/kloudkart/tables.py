@@ -1,10 +1,14 @@
-"""Names and layouts of the curated Iceberg tables, defined once (DR-08, DR-27, DR-28, DR-29).
+"""Names and layouts of the curated Iceberg tables, and how to find their snapshots, defined once (DR-08, DR-27, DR-28, DR-29, DR-31).
 
 The dev copy builds into lake.kk_dev and lake.ops_dev, the full history into
 lake.kk and lake.ops, so building or testing on dev never touches the tables
 Adwoa queries.
 """
 from dataclasses import dataclass
+
+from pyspark.sql import functions as F
+
+from kloudkart import times
 
 CATALOG = "lake"
 _NAMESPACES = {"dev": ("kk_dev", "ops_dev"), "history": ("kk", "ops")}
@@ -15,6 +19,8 @@ PARTITIONS = {
     "order_lines": "months(order_ts)",
     "rejected": "source",
 }
+
+REBUILD_JOB = "rebuild_all"  # the job name the full rebuild writes to ops.run_log
 
 
 @dataclass(frozen=True)
@@ -113,10 +119,58 @@ def latest_snapshot(spark, table):
     """(snapshot_id, parent_id) of the table's newest commit.
 
     Every write to an Iceberg table makes a new snapshot that points back to
-    the one before it (its parent). After the corrections MERGE, the newest
-    snapshot is "after" and its parent is "before", which is what an auditor
-    asks for (DR-31).
+    the one before it (its parent). Use this only right after a write, to name
+    the snapshot that write made: any later write (a month reprocess, say)
+    becomes the newest. To find the corrections later, use
+    corrections_snapshots.
     """
     row = spark.sql(f"SELECT snapshot_id, parent_id FROM {table}.snapshots "
                     f"ORDER BY committed_at DESC LIMIT 1").first()
     return row["snapshot_id"], row["parent_id"]
+
+
+def current_snapshot_id(spark, table):
+    """The snapshot readers see now: the latest made current in the table's history, or None.
+
+    Read from the history, not from the newest snapshot written: after a table
+    is set back (set_current_snapshot), a newer snapshot still exists but
+    readers no longer see it.
+    """
+    row = spark.sql(f"SELECT snapshot_id FROM {table}.history ORDER BY made_current_at DESC LIMIT 1").first()
+    return row["snapshot_id"] if row else None
+
+
+def snapshot_at(spark, table, moment):
+    """The snapshot that was current at a moment (UTC text, as times.SPARK_TEXT writes it), or None."""
+    row = spark.sql(f"SELECT snapshot_id FROM {table}.history WHERE made_current_at <= TIMESTAMP '{moment}' "
+                    f"ORDER BY made_current_at DESC LIMIT 1").first()
+    return row["snapshot_id"] if row else None
+
+
+def parent_of(spark, table, snapshot_id):
+    """The snapshot a snapshot was written on top of, or None."""
+    row = spark.sql(f"SELECT parent_id FROM {table}.snapshots WHERE snapshot_id = {snapshot_id}").first()
+    return row["parent_id"] if row else None
+
+
+def last_success_end(spark, tables, job):
+    """When the last successful run of a job ended (UTC text), from ops.run_log, or None."""
+    row = (spark.table(tables.run_log).filter((F.col("job") == job) & (F.col("status") == "succeeded"))
+           .agg(F.date_format(F.max("logged_at"), times.SPARK_TEXT).alias("ended")).first())
+    return row["ended"]
+
+
+def corrections_snapshots(spark, tables):
+    """(after, before) Finance's corrections in the last successful full rebuild, or (None, None) (DR-31).
+
+    The corrections MERGE is the rebuild's last write to order_lines, so
+    "after" is the order_lines snapshot current when that rebuild ended, and
+    "before" is its parent. Found this way, not as the newest snapshot, so
+    month reprocesses written since (DR-30) cannot hide it. Assumes the MERGE
+    made a commit, which it does whenever at least one correction applies.
+    """
+    ended = last_success_end(spark, tables, REBUILD_JOB)
+    if ended is None:
+        return None, None
+    after = snapshot_at(spark, tables.order_lines, ended)
+    return after, (parent_of(spark, tables.order_lines, after) if after else None)

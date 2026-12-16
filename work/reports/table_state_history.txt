@@ -1,7 +1,8 @@
 # table_state on dataset 'history'
-# started 2026-12-16 05:20:57 UTC
+# started 2026-12-16 09:49:51 UTC
 # script and arguments: /home/jovyan/work/tools/table_state.py --dataset history
 # Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
 
 State of lake.kk and lake.ops (read only: nothing is changed)
 
@@ -10,17 +11,20 @@ State of lake.kk and lake.ops (read only: nothing is changed)
 
 == Recent runs (ops.run_log), newest first
   run_id                            job           started (UTC)           took  state
+  abab76f80b404f2eaa249ba74507e731  reprocess     2026-12-16 09:19:13    177 s  finished: succeeded
+  fb89dc037b6b4f928983a3fd2f425965  reprocess     2026-12-16 09:14:02    200 s  finished: succeeded
+  56b5dfc2bb95477da11a5609076f590b  promo_perf    2026-12-16 07:38:23     77 s  finished: succeeded
   f86c6f5183fc4423a1e588b7591d7281  rebuild_all   2026-12-15 19:00:43   1141 s  finished: succeeded
 
-Last successful run ended: 2026-12-15 19:19:44 UTC
+Last successful run ended: 2026-12-16 09:22:10 UTC
 
-== Curated tables: newest snapshot, and the snapshot current when the last successful run ended
-  table        snapshots  newest snapshot      committed (UTC)      operation     total rows  at last success     
+== Curated tables: the snapshot readers see now, and the one current when the last successful run ended
+  table        snapshots  current snapshot     committed (UTC)      operation     total rows  at last success     
   products             1  4470722449826833579  2026-12-15 19:00:50  overwrite          1,200  4470722449826833579
   promotions           1  1531204899403726192  2026-12-15 19:00:51  overwrite             74  1531204899403726192
-  events               1  9053881054668331462  2026-12-15 19:12:40  overwrite    107,493,310  9053881054668331462
-  order_lines          2  2695208064265501175  2026-12-15 19:19:41  overwrite      5,089,479  2695208064265501175
+  events               3  2278325988837501060  2026-12-16 09:20:10  overwrite    107,493,310  2278325988837501060
+  order_lines          4  5672701961916223843  2026-12-16 09:21:08  overwrite      5,089,479  5672701961916223843
   rejected             3  6020859002408054491  2026-12-15 19:19:42  overwrite        650,896  6020859002408054491
 
 == Verdict
-  Every recent run finished, and no table changed after the last successful run.
+  Every recent run finished, and readers see no table version written after the last successful run.

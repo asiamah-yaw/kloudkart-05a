@@ -1,0 +1,24 @@
+# check_month_equals_rebuild_2026-03 on dataset 'history'
+# started 2026-12-16 09:47:40 UTC
+# script and arguments: /home/jovyan/work/checks/check_month_equals_rebuild.py --dataset history --month 2026-03
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Month 2026-03 after reprocess, against the last full rebuild, in lake.kk
+
+Last successful full rebuild ended: 2026-12-15 19:19:44 UTC
+
+  PASS   events: changed since the last full rebuild (a reprocess was written)
+         snapshot now 2278325988837501060, at the rebuild 9053881054668331462
+  PASS   events: the month's rows are exactly the full rebuild's
+         4,951,418 rows now, 4,951,418 at the rebuild; only now: 0; only then: 0
+  PASS   events: every other month has the same number of rows
+         23 other months; months that differ: none
+  PASS   order_lines: changed since the last full rebuild (a reprocess was written)
+         snapshot now 5672701961916223843, at the rebuild 2695208064265501175
+  PASS   order_lines: the month's rows are exactly the full rebuild's
+         233,853 rows now, 233,853 at the rebuild; only now: 0; only then: 0
+  PASS   order_lines: every other month has the same number of rows
+         23 other months; months that differ: none
+
+All checks passed

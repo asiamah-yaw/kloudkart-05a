@@ -78,14 +78,6 @@ def newest_written(spark, table):
     return newest["snapshot_id"], count
 
 
-def snapshot_at(spark, table, moment):
-    """The snapshot that was current at a moment (UTC text), or None if the table had none yet."""
-    row = spark.sql(
-        f"SELECT snapshot_id FROM {table}.history WHERE made_current_at <= TIMESTAMP '{moment}' "
-        f"ORDER BY made_current_at DESC LIMIT 1").first()
-    return row["snapshot_id"] if row else None
-
-
 def report_runs(report, spark, tables, shown, running, attention):
     """Print the recent runs; return when the last successful run ended (UTC text), or None."""
     report.line("\n== Recent runs (ops.run_log), newest first")
@@ -131,7 +123,7 @@ def report_tables(report, spark, tables, last_success, running, attention):
             report.line(f"  {name:<12} {0:>9}  (created, never written)")
             continue
         newest, count = newest_written(spark, table)
-        at_success = snapshot_at(spark, table, last_success) if last_success else None
+        at_success = tbl.snapshot_at(spark, table, last_success) if last_success else None
         report.line(f"  {name:<12} {count:>9}  {current['snapshot_id']:<20} {current['committed'][:19]}  "
                     f"{current['operation']:<10} {int(current['total_records'] or 0):>13,}  {at_success or '-'}")
         if newest != current["snapshot_id"]:
