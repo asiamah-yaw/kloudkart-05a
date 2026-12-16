@@ -21,7 +21,7 @@ Status is updated in the same commit as the work it describes. Deliverables with
 | 4. Measurement report | runtime_report.md | Not started |
 | 5. Memo to Nana | client_memo.md | Not started |
 | 6. Improvement beyond the brief | improvement.md | Not started |
-| Recovery runbook | runbooks/recovery.md | Not started (written before the incident drills) |
+| Recovery runbook | [runbooks/recovery.md](runbooks/recovery.md) | Written before the drills: telling whether a run finished, recovering a stopped run, putting a table back, leftover files and a changed export. Sections 1 to 4 rehearsed on the dev copy (record at the end of the runbook); the month section waits for the month command |
 | Post-mortems | postmortems/ | None yet |
 | Versions and environment | [VERSIONS.md](VERSIONS.md) | Recorded for the lab machine and the containers; every Iceberg operation the pipeline uses tested on them ([work/reports/smoke_test_lab.txt](work/reports/smoke_test_lab.txt)) |
 | Raw data checks, profiles and diagnosis, with their output | [work/checks/](work/checks/), [work/jobs/](work/jobs/), [work/diagnosis/](work/diagnosis/), [work/reports/](work/reports/) | Done for the raw exports |
@@ -33,12 +33,13 @@ Status is updated in the same commit as the work it describes. Deliverables with
 | `docker-compose.yml`, `spark-defaults.conf`, `generate_history.py`, `analyst_promo_report.py`, `.env.example`, `LAB_README.md` | The lab bundle, byte for byte as delivered (checksums in [VERSIONS.md](VERSIONS.md)) | Read by Docker |
 | `docker-compose.override.yml` | One addition to the bundle's compose file: lets scripts import the shared `kloudkart` and `diagnosis` packages | Read by Docker automatically |
 | `work/` | All code, and the only repo folder the Spark container sees (mounted at `/home/jovyan/work`) | Inside the spark container |
-| `work/kloudkart/` | Shared code, each thing defined once: paths, schemas, the Spark session, the schema contract, reading the raw exports, report files, the facts the diagnosis proved (`findings.py`), the approved cleaning rules (`rules.py`), table names and layouts (`tables.py`), the run log and reconciliation (`runlog.py`), the rejected-rows table (`rejects.py`), and the cleaning steps (`clean_events.py`, `clean_orders.py`, `corrections.py`) | Imported by jobs, checks, tools and the diagnosis |
+| `work/kloudkart/` | Shared code, each thing defined once: paths, schemas, the Spark session, the schema contract, reading the raw exports, report files, the facts the diagnosis proved (`findings.py`), the approved cleaning rules (`rules.py`), table names and layouts (`tables.py`), the run log and reconciliation (`runlog.py`), the rejected-rows table (`rejects.py`), the cleaning steps (`clean_events.py`, `clean_orders.py`, `corrections.py`), and the check for a job already running (`guards.py`) | Imported by jobs, checks, tools and the diagnosis |
 | `work/diagnosis/` | The investigation of the raw exports, one module per subject (events, orders, products, promotions, corrections, checks before cleaning); each lead is one exact test | Run by `work/jobs/run_diagnosis.py` |
 | `work/jobs/` | One script per job | Inside the container |
 | `work/checks/` | Checks that prove an assumption and exit with status 1 if it fails | Inside the container |
-| `work/tools/` | Run before real jobs: the smoke test, which tries every Iceberg operation the pipeline uses on throwaway tables and removes them afterwards | Inside the container |
+| `work/tools/` | Run around real jobs: the smoke test, which tries every Iceberg operation the pipeline uses on throwaway tables and removes them afterwards, and `table_state.py`, which shows (read only) whether runs finished and which version of each table readers see, as used by [runbooks/recovery.md](runbooks/recovery.md) | Inside the container |
 | `work/reports/` | Saved output of checks, jobs and tools, one file per job and dataset, each with a header saying when and how it ran | Written by the container |
+| `runbooks/` | What to do when something goes wrong, written and rehearsed before the incident drills | Read by a person |
 
 The generated exports, the Iceberg warehouse and the Spark event logs live in Docker volumes (`kk-data`, `kk-lake`), never in this repository.
 
@@ -86,7 +87,7 @@ Every command runs inside the container, so it is the same on Windows, macOS and
 | 7 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/rebuild_all.py --dataset history` | Rebuilds every curated table from the complete history and times each stage against the 20-minute target. It stops unless, for every source, raw rows = curated rows + rejected rows, and records the counts and the reason for every rejected row in `ops.reconciliation`. Finance's corrections are applied as their own commit, with the snapshot before and after printed for an auditor. Progress and outcome are logged in `ops.run_log` | [work/reports/rebuild_all_history.txt](work/reports/rebuild_all_history.txt) |
 | 8 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_curated.py --dataset history` | The curated tables keep every approved rule: one check per decision, covering event types, prices in cedis, guests, the two-year window, one row per event and per order line, the app time correction, the settled and bulk-account flags, Finance's corrections, and the snapshot before them. A check that cannot run reports ERROR and the others still run. Run it after step 7; the rebuild counts as successful only when every check passes | [work/reports/check_curated_history.txt](work/reports/check_curated_history.txt) |
 
-Use `--dataset dev` instead of `--dataset history` while developing. Only reports from the full history, and the smoke test's report, are committed.
+Use `--dataset dev` instead of `--dataset history` while developing. Only reports from the full history, and the smoke test's report, are committed. When something goes wrong, start with [runbooks/recovery.md](runbooks/recovery.md).
 
 ## Rules this repository follows
 

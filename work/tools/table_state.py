@@ -6,18 +6,24 @@ changes nothing. It answers:
   - Did the recent runs finish? A run writes "started" to ops.run_log when it
     begins and "succeeded" or "failed" when it ends; a run whose last status is
     "started" was stopped part way, or is still running.
-  - What is each curated table's newest snapshot, and is it newer than the end
-    of the last successful run? Tables are replaced one at a time (DR-29), so a
-    run stopped part way can leave some tables newer than the last good run:
-    those versions were never checked.
+  - Which snapshot of each curated table do readers see now (its current
+    snapshot), and was it written after the last successful run ended? Tables
+    are replaced one at a time (DR-29), so a run stopped part way can leave
+    some tables with versions that were never checked.
   - For each table, the snapshot that was current when the last successful run
-    ended: the snapshot to roll back to, if needed.
+    ended: the snapshot to set back to, if needed.
+
+The current snapshot comes from the table's history (every time a snapshot was
+made current, including by set_current_snapshot), not from the newest snapshot
+written: after a table is set back, a newer snapshot still exists but readers
+no longer see it.
 
 All times are UTC and are compared inside Spark, whose session time zone is
 UTC, so no local time zone can creep in.
 
 Exit code 1 if something needs attention (a run that failed or did not finish
-after the last successful one, or a table changed after it); 0 otherwise.
+after the last successful one, or a table whose current snapshot was written
+after it); 0 otherwise.
 
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/tools/table_state.py --dataset history
@@ -65,21 +71,27 @@ def runs(spark, tables):
     ).collect())
 
 
-def newest_snapshot(spark, table):
-    """The table's newest snapshot (id, parent, commit time as UTC text, operation, total rows) and its snapshot count."""
-    newest = spark.sql(
-        f"SELECT snapshot_id, parent_id, date_format(committed_at, '{TIME_TEXT}') AS committed, "
-        f"operation, summary['total-records'] AS total_records "
-        f"FROM {table}.snapshots ORDER BY committed_at DESC LIMIT 1").first()
+def current_snapshot(spark, table):
+    """The snapshot readers see now (latest in the table's history), with its commit time, operation and rows."""
+    return spark.sql(
+        f"SELECT h.snapshot_id, date_format(s.committed_at, '{TIME_TEXT}') AS committed, "
+        f"s.operation, s.summary['total-records'] AS total_records "
+        f"FROM {table}.history h JOIN {table}.snapshots s ON h.snapshot_id = s.snapshot_id "
+        f"ORDER BY h.made_current_at DESC LIMIT 1").first()
+
+
+def newest_written(spark, table):
+    """The id of the newest snapshot written, and how many snapshots the table keeps."""
+    newest = spark.sql(f"SELECT snapshot_id FROM {table}.snapshots ORDER BY committed_at DESC LIMIT 1").first()
     count = spark.sql(f"SELECT COUNT(*) AS n FROM {table}.snapshots").first()["n"]
-    return newest, count
+    return newest["snapshot_id"], count
 
 
 def snapshot_at(spark, table, moment):
-    """The snapshot that was current at a moment (UTC text), or None if the table did not exist yet."""
+    """The snapshot that was current at a moment (UTC text), or None if the table had none yet."""
     row = spark.sql(
-        f"SELECT snapshot_id FROM {table}.snapshots WHERE committed_at <= TIMESTAMP '{moment}' "
-        f"ORDER BY committed_at DESC LIMIT 1").first()
+        f"SELECT snapshot_id FROM {table}.history WHERE made_current_at <= TIMESTAMP '{moment}' "
+        f"ORDER BY made_current_at DESC LIMIT 1").first()
     return row["snapshot_id"] if row else None
 
 
@@ -112,28 +124,32 @@ def report_runs(report, spark, tables, shown, running, attention):
 
 
 def report_tables(report, spark, tables, last_success, running, attention):
-    """Print each curated table's newest snapshot and the snapshot current at the last successful run."""
-    report.line("\n== Curated tables: newest snapshot, and the snapshot current when the last successful run ended")
+    """Print each curated table's current snapshot and the snapshot current at the last successful run."""
+    report.line("\n== Curated tables: the snapshot readers see now, and the one current when the last "
+                "successful run ended")
     present = existing_tables(spark, tables.curated)
-    report.line(f"  {'table':<12} {'snapshots':>9}  {'newest snapshot':<20} {'committed (UTC)':<19}  "
+    report.line(f"  {'table':<12} {'snapshots':>9}  {'current snapshot':<20} {'committed (UTC)':<19}  "
                 f"{'operation':<10} {'total rows':>13}  {'at last success':<20}")
     for name in CURATED:
         table = getattr(tables, name)
         if name not in present:
             report.line(f"  {name:<12} absent")
             continue
-        newest, count = newest_snapshot(spark, table)
-        if newest is None:
+        current = current_snapshot(spark, table)
+        if current is None:
             report.line(f"  {name:<12} {0:>9}  (created, never written)")
             continue
+        newest, count = newest_written(spark, table)
         at_success = snapshot_at(spark, table, last_success) if last_success else None
-        report.line(f"  {name:<12} {count:>9}  {newest['snapshot_id']:<20} {newest['committed'][:19]}  "
-                    f"{newest['operation']:<10} {int(newest['total_records'] or 0):>13,}  {at_success or '-'}")
+        report.line(f"  {name:<12} {count:>9}  {current['snapshot_id']:<20} {current['committed'][:19]}  "
+                    f"{current['operation']:<10} {int(current['total_records'] or 0):>13,}  {at_success or '-'}")
+        if newest != current["snapshot_id"]:
+            report.line(f"  {'':<12} {'':>9}  set back: newer snapshot {newest} exists but readers do not see it")
         if last_success is None:
             attention.append(f"{table} has data but no run has ever succeeded")
-        elif newest["committed"] > last_success and not running:
-            attention.append(f"{table} changed after the last successful run: newest snapshot "
-                             f"{newest['snapshot_id']}; the snapshot at the last success is {at_success or 'none'}")
+        elif current["committed"] > last_success and not running:
+            attention.append(f"{table}: readers see snapshot {current['snapshot_id']}, written after the last "
+                             f"successful run; the snapshot at the last success is {at_success or 'none'}")
 
 
 def main():
@@ -160,7 +176,8 @@ def main():
         for item in attention:
             report.line(f"  ATTENTION: {item}")
         if not attention and not running:
-            report.line("  Every recent run finished, and no table changed after the last successful run.")
+            report.line("  Every recent run finished, and readers see no table version written after "
+                        "the last successful run.")
     spark.stop()
     sys.exit(1 if attention else 0)
 
