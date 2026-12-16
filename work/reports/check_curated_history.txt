@@ -1,0 +1,26 @@
+# check_curated on dataset 'history'
+# started 2026-12-16 05:08:20 UTC
+# script and arguments: /home/jovyan/work/checks/check_curated.py --dataset history
+# Spark 4.1.2
+
+Rules checked on lake.kk
+
+  result decision rows breaking it  check
+  PASS   DR-21                   0  events: event types are only view, search, add_to_cart, wishlist, purchase
+  PASS   DR-21                   0  events: no event price above its product's list price (cedis, not pesewas)
+  PASS   DR-22                   0  events: no customer_id 0 (guests are null)
+  PASS   DR-23                   0  events: every event_ts from 2024-10-01 00:00:00 to before 2026-10-01 00:00:00
+  PASS   DR-19                   0  events: every event_id appears once
+  PASS   DR-18                   0  order_lines: every (order_id, line_no) appears once
+  PASS   DR-21                   0  order_lines: every customer_id is a number
+  PASS   DR-20                   0  order_lines: no order left with its purchase event 58 to 62 minutes before order_ts
+  PASS   DR-20                   0  order_lines: only app orders have a corrected time
+  PASS   DR-20                   0  order_lines: a corrected line's recorded time is exactly one hour after its order_ts
+  PASS   DR-20                   0  order_lines: an uncorrected line's order_ts equals its recorded time
+  PASS   DR-23                   0  order_lines: every order_ts from 2024-10-01 00:00:00 to before 2026-10-01 00:00:00
+  PASS   DR-24                   0  order_lines: a pending line exported under 7 days after its order is unsettled
+  PASS   DR-25                   0  order_lines: is_bulk_account is true exactly for customer 100001
+  PASS   DR-26                   0  corrections: every corrected line carries Finance's discount
+  PASS   DR-31                   0  corrections: the snapshot before the corrections still holds the recorded discounts
+
+All checks passed
