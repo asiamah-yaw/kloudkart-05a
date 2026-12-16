@@ -45,6 +45,10 @@ class Tables:
         return f"{self.curated}.rejected"
 
     @property
+    def promotion_performance(self):
+        return f"{self.curated}.promotion_performance"
+
+    @property
     def run_log(self):
         return f"{self.ops}.run_log"
 

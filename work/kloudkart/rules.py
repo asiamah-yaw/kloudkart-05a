@@ -40,3 +40,18 @@ REJECT_REASONS = {
     "duplicate_correction": "DR-26: a repeat of a correction row already applied",
     "correction_order_not_found": "DR-26: names an order line that is in no export",
 }
+
+# DR-35: promotion performance.
+# A promotion whose category is this covers the whole store (lead 17).
+STORE_WIDE = "ALL"
+# Comparison windows: the promotion's window moved back this many weeks.
+COMPARISON_WEEKS = (1, 2, 3, 4)
+# The shop was closed for the platform switch (lead 19, E-029): a comparison
+# window touching this period is left out. Start inclusive, end exclusive, UTC.
+SHOP_CLOSED = ("2025-07-12 00:00:00", "2025-07-14 00:00:00")
+# DR-24: the statuses that make up primary revenue (delivered + pending), and
+# the ones shown apart, never counted as performance.
+PRIMARY_STATUSES = ("delivered", "pending")
+CANCELLED_STATUSES = ("cancelled", "returned")
+# The events each promotion counts, as output column: event type.
+PROMOTION_EVENTS = {"views": "view", "cart_adds": "add_to_cart", "purchases": "purchase"}

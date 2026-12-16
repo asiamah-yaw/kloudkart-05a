@@ -1,0 +1,27 @@
+# check_promotion_performance on dataset 'history'
+# started 2026-12-16 07:39:57 UTC
+# script and arguments: /home/jovyan/work/checks/check_promotion_performance.py --dataset history
+# Spark 4.1.2
+
+Checks of lake.kk.promotion_performance
+
+  PASS   two rows per promotion (bulk account included and not)
+         148 rows for 74 promotions
+  PASS   comparison weeks kept = plain-Python recalculation of D3, every promotion
+         promotions that differ: none
+  PASS   primary revenue = delivered + pending, every row
+         rows that differ: none
+  PASS   bulk account included >= excluded, every figure
+         figures that break it: none
+  PASS   lift is null exactly when there is no baseline or it is 0
+         figures that break it: none
+  PASS   window boundaries (rows made by hand)
+         matched per window {'ALL': 3, 'CAT': 2} (expected CAT 2: 20:00:00 and 21:59:59; ALL 3)
+  PASS   recount of the first promotion (FS2410A, Fashion, 2024-10-07 20:00)
+         0 comparison window(s); differences: none
+  PASS   recount of the first store-wide promotion (BLACKFRI24, ALL, 2024-11-29 00:00)
+         4 comparison window(s); differences: none
+  PASS   recount of the first category promotion in the app time-correction period (FS2503A, Groceries, 2025-03-02 18:00)
+         4 comparison window(s); differences: none
+
+All checks passed
