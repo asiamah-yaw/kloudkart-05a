@@ -1,0 +1,33 @@
+# pandas_baseline on dataset 'scale_0.035'
+# started 2026-12-16 10:22:02 UTC
+# script and arguments: /home/jovyan/work/jobs/measure_pandas_baseline.py --data scale_0.035
+# container limits: 2 CPUs, 2 GiB memory
+
+Adwoa's script, unchanged: /home/jovyan/baseline/analyst_promo_report.py
+Data: /home/jovyan/data/scale_0.035 (generator scale 0.035)
+memory.max 2,048 MiB; memory.swap.max 0; samples every 1 s; stopped after 60 min if still running
+
+What her script printed (seconds since it started):
+  [     0.8 s] reading 9,198 files from /home/jovyan/data/scale_0.035/clickstream
+
+== How it ended
+  outcome                         killed by the out-of-memory killer
+  exit code                       -9 (a shell shows a kill by signal 9 as 137)
+  out-of-memory kills             1 (memory.events oom_kill)
+  time                            39.1 s
+  last line it printed            reading 9,198 files from /home/jovyan/data/scale_0.035/clickstream
+
+== Memory (MiB; the container limit is 2,048 MiB with no swap)
+  her peak memory (ru_maxrss)     2,108.2  (memory her process really held)
+  highest anon sampled            1,804.8  (file cache at that moment 0.0)
+  memory.peak (container)         2,048.0  (anon + file cache + kernel, highest ever)
+  last sample before the end      at 38.1 s: memory 1,720.2, anon 1,709.8, file 0.0, her VmRSS 1780.4, her VmHWM 2022.3
+  File cache is given back when memory runs short; anon is not. A kill means anon could no
+  longer fit, so her peak memory and anon explain a kill, and memory.peak alone does not.
+
+== What she was asked to read (counted from the Parquet footers after her script ended)
+  clickstream    9,198 files      3,790,538 rows      109.8 MiB on disk
+  orders            25 files        186,205 rows        3.6 MiB on disk
+  Python 3.13.14, pandas 2.2.3, pyarrow 24.0.0
+
+Row added to /home/jovyan/work/reports/pandas_baseline_runs.csv

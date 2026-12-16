@@ -1,3 +1,7 @@
 started_utc,data,scale,outcome,exit_code,oom_kills,seconds,memory_peak_mib,her_peak_rss_mib,highest_anon_mib,file_at_highest_anon_mib,event_rows,order_rows,parquet_files,parquet_mib,last_line
 2026-12-16 10:10:55,dev,0.02,finished,0,0,41.1,1582.1,1533.0,1431.2,108.3,2165073,106023,9223,79.6,wrote 74 promotions to /home/jovyan/work/reports/pandas_baseline_scale_0.02_output.csv in 40s
 2026-12-16 10:12:35,history,1,killed by the out-of-memory killer,-9,1,26.1,2048.0,2106.5,2004.2,37.1,107923388,5310290,9254,2056.9,"reading 9,229 files from /home/jovyan/data/history/clickstream"
+2026-12-16 10:16:53,scale_0.025,0.025,finished,0,0,35.1,1751.5,1810.9,1607.0,0.0,2701380,133211,9223,91.0,wrote 74 promotions to /home/jovyan/work/reports/pandas_baseline_scale_0.025_output.csv in 34s
+2026-12-16 10:21:17,scale_0.03,0.03,killed by the out-of-memory killer,-9,1,38.1,2048.0,2108.3,1712.0,0.0,3236230,159680,9224,102.1,"reading 9,199 files from /home/jovyan/data/scale_0.03/clickstream"
+2026-12-16 10:22:02,scale_0.035,0.035,killed by the out-of-memory killer,-9,1,39.1,2048.0,2108.2,1804.8,0.0,3790538,186205,9223,113.4,"reading 9,198 files from /home/jovyan/data/scale_0.035/clickstream"
+2026-12-16 10:26:16,scale_0.0275,0.0275,finished,0,0,36.1,1903.4,1963.0,1829.3,0.0,2970515,146387,9223,96.7,wrote 74 promotions to /home/jovyan/work/reports/pandas_baseline_scale_0.0275_output.csv in 34s
