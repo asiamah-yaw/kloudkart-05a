@@ -1,0 +1,16 @@
+# export_reference_figures on dataset 'history'
+# started 2026-12-16 10:48:09 UTC
+# script and arguments: /home/jovyan/work/jobs/export_reference_figures.py --dataset history
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Figures of lake.kk, reconciliation of rebuild run f86c6f5183fc4423a1e588b7591d7281
+
+  section                  figures
+  events_by_month               24
+  order_lines_by_month         570
+  promotion                  3,108
+  reconciliation                15
+  total                      3,717
+
+Written to /home/jovyan/work/reports/figures_spark_history.csv

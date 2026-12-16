@@ -25,3 +25,7 @@ work/reports/*_dev.txt
 .vscode/
 .DS_Store
 Thumbs.db
+# Python packages installed for the measurements (pip install --target), never committed.
+work/.deps/
+# Figures exported from the small dev copy are for building only, like dev reports.
+work/reports/figures_*_dev.csv
