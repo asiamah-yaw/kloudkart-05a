@@ -1,7 +1,8 @@
 # smoke_test on dataset 'lab'
-# started 2026-12-16 07:37:46 UTC
+# started 2026-12-16 08:48:33 UTC
 # script and arguments: /home/jovyan/work/tools/smoke_test.py
 # Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
 
 Iceberg operations tried on throwaway tables in lake.smoke_test, dropped at the end
 Dev and history tables watched, read only: 14
@@ -15,12 +16,14 @@ Dev and history tables watched, read only: 14
   PASS   3. MERGE corrections read from the same table, as their own commit
          discounts O1/1=0.50, O1/2=2.00, O2/1=3.00 (expected O1/1=0.50, others unchanged); rejected {'correction_order_not_found': 1, 'duplicate_correction': 1}; MERGE made its own commit: True
   PASS   4. newest snapshot and its parent
-         newest 2526150996450295313 (the MERGE: 2526150996450295313); parent 9004187462490859867 (before it: 9004187462490859867)
+         newest 6701407192064995403 (the MERGE: 6701407192064995403); parent 2349599000121473303 (before it: 2349599000121473303)
   PASS   5. read the table as it was before the MERGE (VERSION AS OF)
          O1/1 discount before the MERGE 1.00 (expected 1.00), now 0.50 (expected 0.50)
-  PASS   6. smoke tables, files and namespace removed
+  PASS   6. replace one month of a month-partitioned table, others untouched
+         rows after replacing January 2025: [('O1', 9), ('O2', 1)] (expected January's new O1/9, and February's O2/1 untouched)
+  PASS   7. smoke tables, files and namespace removed
          namespaces left in lake: kk, kk_dev, ops, ops_dev; /home/jovyan/lake/warehouse/smoke_test exists: False
-  PASS   7. dev and history tables unchanged
+  PASS   8. dev and history tables unchanged
          14 of 14 dev and history tables present; changed: none
 
 All smoke steps passed: safe to run the rebuild

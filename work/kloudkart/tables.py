@@ -71,6 +71,30 @@ def ensure_namespaces(spark, tables):
         spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {namespace}")
 
 
+def existing_tables(spark, namespace):
+    """Names of the tables in a namespace ('lake.kk'); empty if the namespace does not exist.
+
+    Asks the catalog rather than reading a table, so a missing table gives no
+    error output.
+    """
+    catalog, name = namespace.split(".", 1)
+    if name not in {row[0] for row in spark.sql(f"SHOW NAMESPACES IN {catalog}").collect()}:
+        return set()
+    return {row["tableName"] for row in spark.sql(f"SHOW TABLES IN {namespace}").collect()}
+
+
+def missing(spark, *table_names):
+    """The tables among table_names that do not exist yet."""
+    found, absent = {}, []
+    for table in table_names:
+        namespace, name = table.rsplit(".", 1)
+        if namespace not in found:
+            found[namespace] = existing_tables(spark, namespace)
+        if name not in found[namespace]:
+            absent.append(table)
+    return absent
+
+
 def replace_table(spark, frame, table, partition=None):
     """Write a whole table in one atomic commit (DR-29).
 

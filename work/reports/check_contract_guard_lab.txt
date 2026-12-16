@@ -1,28 +1,31 @@
 # check_contract_guard on dataset 'lab'
-# started 2026-12-16 06:21:46 UTC
+# started 2026-12-16 08:57:00 UTC
 # script and arguments: /home/jovyan/work/checks/check_contract_guard.py
 # Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
 
 Source (read only): /home/jovyan/data/history/orders/export_date=2024-11-02/part-00000.parquet
-Temporary folder: /tmp/kk_contract_guard_9iesj7i3
+Temporary folder: /tmp/kk_contract_guard_kl4pt0du
 
+  PASS   0. copies written to the temporary folder
+         6 case folders
   PASS   1. unchanged copy accepted (control)
          accepted as {'ORDERS_V1': 1}
   PASS   2. renamed column (customer_id -> customer_ref) stops the read
-         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_9iesj7i3/renamed/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_ref bigint, product_id int, quantity int, unit_price_ghs decimal(12,2), discount_ghs decimal(1
+         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kl4pt0du/renamed/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_ref bigint, product_id int, quantity int, unit_price_ghs decimal(12,2), discount_ghs decimal(1
   PASS   3. dropped column (discount_ghs) stops the read
-         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_9iesj7i3/dropped/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_id bigint, product_id int, quantity int, unit_price_ghs decimal(12,2), promo_code string, orde
+         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kl4pt0du/dropped/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_id bigint, product_id int, quantity int, unit_price_ghs decimal(12,2), promo_code string, orde
   PASS   4. changed type (quantity: whole numbers -> decimals) stops the read
-         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_9iesj7i3/retyped/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_id bigint, product_id int, quantity double, unit_price_ghs decimal(12,2), discount_ghs decimal
+         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kl4pt0du/retyped/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_id bigint, product_id int, quantity double, unit_price_ghs decimal(12,2), discount_ghs decimal
   PASS   5. a CSV dropped beside the exports stops the read
-         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_9iesj7i3/stray_csv/orders/export_date=2024-11-02/orders_extra.csv is not a Parquet file; only Parquet exports belong in /tmp/kk_contract_guard_9iesj7i3/stray_csv/orders
+         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kl4pt0du/stray_csv/orders/export_date=2024-11-02/orders_extra.csv is not a Parquet file; only Parquet exports belong in /tmp/kk_contract_guard_kl4pt0du/stray_csv/orders
   PASS   6. a Parquet file in an unexpected folder (new_export/) stops the read
-         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_9iesj7i3/misplaced/orders/new_export/part-0.parquet sits in 'new_export', which is not an expected folder (export_date=\d{4}-\d{2}-\d{2})
+         stopped: Raw files that do not fit the expected exports: /tmp/kk_contract_guard_kl4pt0du/misplaced/orders/new_export/part-0.parquet sits in 'new_export', which is not an expected folder (export_date=\d{4}-\d{2}-\d{2})
   PASS   7. without the guard, Spark fills the renamed column with nulls silently
          read 152,021 rows with no error; customer_id is null in 152,021 of them
   PASS   8. temporary folder removed
-         /tmp/kk_contract_guard_9iesj7i3 exists: False
+         /tmp/kk_contract_guard_kl4pt0du exists: False
   PASS   9. raw file unchanged (SHA-256 before = after)
          SHA-256 d2873e79646a36c9…
 
-All cases passed
+All checks passed

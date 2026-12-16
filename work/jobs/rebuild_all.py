@@ -26,7 +26,7 @@ import time
 
 from pyspark.sql import functions as F
 
-from kloudkart import clean_events, clean_orders, config, corrections, raw, rejects, schemas, tables as tbl
+from kloudkart import clean_events, clean_orders, config, corrections, raw, rejects, tables as tbl
 from kloudkart.reports import Report, number
 from kloudkart.runlog import Run, ensure_tables
 from kloudkart.session import get_spark
@@ -38,19 +38,10 @@ def record_rejected(spark, tables, run, source):
         run.count(source, "rejected", rows, reason)
 
 
-def read_csv_strictly(frame, name):
-    """Stop if any line of a CSV did not fit its schema; otherwise return it without the corrupt column."""
-    corrupt = frame.filter(F.col(schemas.CORRUPT_RECORD).isNotNull()).count()
-    if corrupt:
-        raise ValueError(f"{name} has {corrupt} line(s) that do not fit its schema; "
-                         "the export must be fixed before rebuilding.")
-    return frame.drop(schemas.CORRUPT_RECORD)
-
-
 def build_reference(report, spark, root, tables, run):
     """Products and promotions: copied as read, after checking every CSV line fits its schema."""
     products = raw.read_products(spark, root)
-    promotions = read_csv_strictly(raw.read_promotions(spark, root).cache(), "promotions.csv")
+    promotions = raw.strict(raw.read_promotions(spark, root), "promotions.csv")
     for source, frame, table in (("products", products, tables.products),
                                  ("promotions", promotions, tables.promotions)):
         read = frame.count()
@@ -105,7 +96,7 @@ def build_order_lines(report, spark, root, tables, run):
 
 def apply_corrections(report, spark, root, tables, run):
     """Finance's corrections merged into the order lines as a second commit; before and after recorded."""
-    raw_corrections = read_csv_strictly(raw.read_corrections(spark, root).cache(), corrections.SOURCE_FILE)
+    raw_corrections = raw.strict(raw.read_corrections(spark, root), corrections.SOURCE_FILE)
     run.count(corrections.SOURCE, "raw", raw_corrections.count())
     applicable, rejected = corrections.prepare(raw_corrections, spark.table(tables.order_lines), run.run_id)
     # Both still read order_lines lazily. Compute them now, so the MERGE below

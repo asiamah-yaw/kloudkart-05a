@@ -59,9 +59,8 @@ def from_new(new):
     )
 
 
-def clean(old, new, run_id):
-    """(curated events, rejected rows) from the two raw clickstream frames."""
-    events = from_old(old).unionByName(from_new(new))
+def clean_rows(events, run_id):
+    """(curated events, rejected rows) from events already in the curated layout (from_old, from_new)."""
     start = F.lit(rules.WINDOW_START).cast("timestamp")
     end = F.lit(rules.WINDOW_END).cast("timestamp")
     inside = (F.col("event_ts") >= start) & (F.col("event_ts") < end)
@@ -76,3 +75,8 @@ def clean(old, new, run_id):
                                   F.col("event_id"), run_id, COLUMNS))
     )
     return curated, rejected
+
+
+def clean(old, new, run_id):
+    """(curated events, rejected rows) from the two raw clickstream frames."""
+    return clean_rows(from_old(old).unionByName(from_new(new)), run_id)

@@ -55,3 +55,8 @@ PRIMARY_STATUSES = ("delivered", "pending")
 CANCELLED_STATUSES = ("cancelled", "returned")
 # The events each promotion counts, as output column: event type.
 PROMOTION_EVENTS = {"views": "view", "cart_adds": "add_to_cart", "purchases": "purchase"}
+
+# DR-30: a month reprocess reads new-storefront folders up to this many days
+# after the month's last day: events arrive at most 7 days late and never
+# before they happen (lead 11, E-028).
+MONTH_LATE_DAYS = 7

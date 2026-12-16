@@ -1,8 +1,9 @@
 """Prove every raw export fits its explicit schema before any pipeline reads it.
 
 For one copy of the exports (dev or history) this check:
-  1. compares every Parquet file's footer with the known schemas: each file
-     must match exactly one (kloudkart.contracts), or the check stops;
+  1. checks every file found on disk under each source folder: its type, the
+     folders it sits in, and its footer, which must match exactly one known
+     schema (kloudkart.contracts), or the check stops;
   2. confirms each group of files sits in the folder layout it should;
   3. reads each group with Spark using only its explicit schema and confirms
      the row count equals the footers' total, and that every value taken
@@ -23,6 +24,7 @@ from pathlib import Path
 from pyspark.sql import functions as F
 
 from kloudkart import config, contracts, raw, schemas
+from kloudkart.checklist import Checklist
 from kloudkart.reports import Report
 from kloudkart.session import get_spark
 
@@ -48,19 +50,6 @@ CSV_SOURCES = [
      {"timestampNTZFormat": schemas.PROMOTIONS_TIME_FORMAT}),
     ("CORRECTIONS", config.CORRECTIONS_FILE, schemas.CORRECTIONS, {}),
 ]
-
-
-class Checks:
-    """Writes PASS/FAIL lines to the report and remembers every failure."""
-
-    def __init__(self, report):
-        self.report = report
-        self.failures = []
-
-    def result(self, passed, message):
-        self.report.line(("PASS  " if passed else "FAIL  ") + message)
-        if not passed:
-            self.failures.append(message)
 
 
 def check_parquet_group(spark, checks, base, name, schema, layout, group):
@@ -116,7 +105,7 @@ def main():
     spark = get_spark("check_raw_contract")
 
     with Report("check_raw_contract", args.dataset, spark.version) as report:
-        checks = Checks(report)
+        checks = Checklist(report)
         report.line(f"Raw contract check of {root}")
 
         for folder, shapes in PARQUET_SOURCES:
@@ -137,8 +126,7 @@ def main():
         report.line(f"{len(checks.failures)} check(s) failed." if checks.failures else "All checks passed.")
 
     spark.stop()
-    if checks.failures:
-        sys.exit(1)
+    sys.exit(checks.exit_code)
 
 
 if __name__ == "__main__":

@@ -2,10 +2,11 @@
 
 Checks and jobs write through a Report, so what appears on screen is exactly
 what is committed as evidence. Each file starts with a header saying when it
-ran, on which dataset, and with which script and arguments. Lines are written
-as they happen, so a run that stops part way still leaves its output up to
-that point. The file for a job and dataset is overwritten on each run; Git
-keeps the earlier versions.
+ran, on which dataset, with which script and arguments, and inside which
+container limits (so every timing carries the machine it was measured on).
+Lines are written as they happen, so a run that stops part way still leaves
+its output up to that point. The file for a job and dataset is overwritten on
+each run; Git keeps the earlier versions.
 
 table() and number() print results in aligned columns through a Report, so
 every job lays out its results the same way. error_summary() shortens an
@@ -13,8 +14,25 @@ error to one report line.
 """
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
 from kloudkart import config
+
+# Where Linux keeps the limits Docker sets on a container (cgroup version 2).
+CPU_LIMIT_FILE = Path("/sys/fs/cgroup/cpu.max")
+MEMORY_LIMIT_FILE = Path("/sys/fs/cgroup/memory.max")
+
+
+def container_limits():
+    """The CPU and memory limits of the container this runs in, as Docker enforces them."""
+    try:
+        quota, period = CPU_LIMIT_FILE.read_text().split()
+        cpus = "no CPU limit" if quota == "max" else f"{int(quota) / int(period):g} CPUs"
+        memory = MEMORY_LIMIT_FILE.read_text().strip()
+        ram = "no memory limit" if memory == "max" else f"{int(memory) / 2**30:g} GiB memory"
+        return f"{cpus}, {ram}"
+    except (OSError, ValueError):
+        return "unknown (the container's limit files could not be read)"
 
 
 class Report:
@@ -29,6 +47,7 @@ class Report:
         self.line(f"# script and arguments: {' '.join(sys.argv)}")
         if spark_version:
             self.line(f"# Spark {spark_version}")
+        self.line(f"# container limits: {container_limits()}")
         self.line()
 
     def line(self, text=""):

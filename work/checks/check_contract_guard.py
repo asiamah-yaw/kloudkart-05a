@@ -17,7 +17,8 @@ folder outside them:
 
 Every stop must name the offending file. The raw file is only read: its
 SHA-256 is compared before and after. The temporary folder is removed at the
-end, even after a failure, and checked gone.
+end, even after a failure, and checked gone. Each case runs on its own: one
+that crashes is reported as ERROR and the others still run.
 
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/checks/check_contract_guard.py
@@ -27,7 +28,6 @@ import hashlib
 import shutil
 import sys
 import tempfile
-import traceback
 from pathlib import Path
 
 import pyarrow as pa
@@ -35,7 +35,8 @@ import pyarrow.parquet as pq
 from pyspark.sql import functions as F
 
 from kloudkart import config, contracts, raw
-from kloudkart.reports import Report, error_summary
+from kloudkart.checklist import Checklist
+from kloudkart.reports import Report
 from kloudkart.session import get_spark
 
 RENAMED_FROM, RENAMED_TO = "customer_id", "customer_ref"
@@ -82,8 +83,21 @@ def write_case(scratch, case, table, folder_name):
     return folder.parent, path
 
 
+def prepare_cases(scratch, source):
+    """Write every case's files into the temporary folder; return {case: (source folder, offending file)}."""
+    table = pq.ParquetFile(source).read()
+    day_folder = source.parent.name
+    cases = {case: write_case(scratch, case, data, day_folder) for case, data in changed_columns(table).items()}
+    stray_base, _ = write_case(scratch, "stray_csv", table, day_folder)
+    stray_csv = stray_base / day_folder / "orders_extra.csv"
+    stray_csv.write_text("order_id,line_no\nKK-1,1\n", encoding="utf-8")
+    cases["stray_csv"] = (stray_base, stray_csv)
+    cases["misplaced"] = write_case(scratch, "misplaced", table, UNEXPECTED_FOLDER)
+    return cases
+
+
 def expect_accepted(base):
-    """Case 1: the contract check accepts the unchanged copy as exactly one known version."""
+    """The contract check accepts the unchanged copy as exactly one known version: (passed, detail, version)."""
     groups = contracts.classify(base, raw.ORDER_SHAPES)
     matched = {name: len(group["files"]) for name, group in groups.items() if group["files"]}
     return sum(matched.values()) == 1, f"accepted as {matched}", next(iter(matched), None)
@@ -114,52 +128,40 @@ def main():
     source = first_order_export()
     fingerprint_before = sha256(source)
     scratch = Path(tempfile.mkdtemp(prefix="kk_contract_guard_"))
-    results = []
     with Report("check_contract_guard", "lab", spark.version) as report:
         report.line(f"Source (read only): {source}")
         report.line(f"Temporary folder: {scratch}\n")
-
-        def record(name, outcome):
-            ok, detail = outcome
-            results.append(ok)
-            report.line(f"  {'PASS' if ok else 'FAIL':<6} {name}")
-            report.line(f"         {detail}")
-
+        checks = Checklist(report)
         try:
-            table = pq.ParquetFile(source).read()
-            day_folder = source.parent.name
-            cases = {case: write_case(scratch, case, data, day_folder)
-                     for case, data in changed_columns(table).items()}
-            stray_base, _ = write_case(scratch, "stray_csv", table, day_folder)
-            stray_csv = stray_base / day_folder / "orders_extra.csv"
-            stray_csv.write_text("order_id,line_no\nKK-1,1\n", encoding="utf-8")
-            misplaced = write_case(scratch, "misplaced", table, UNEXPECTED_FOLDER)
+            cases = {}
+            if checks.run("0. copies written to the temporary folder",
+                          lambda: (bool(cases.update(prepare_cases(scratch, source)) or cases),
+                                   f"{len(cases)} case folders")):
+                version = {}
 
-            ok, detail, shape = expect_accepted(cases["unchanged"][0])
-            record("1. unchanged copy accepted (control)", (ok, detail))
-            record(f"2. renamed column ({RENAMED_FROM} -> {RENAMED_TO}) stops the read",
-                   expect_stopped(*cases["renamed"]))
-            record(f"3. dropped column ({DROPPED}) stops the read", expect_stopped(*cases["dropped"]))
-            record(f"4. changed type ({RETYPED}: whole numbers -> decimals) stops the read",
-                   expect_stopped(*cases["retyped"]))
-            record("5. a CSV dropped beside the exports stops the read", expect_stopped(stray_base, stray_csv))
-            record(f"6. a Parquet file in an unexpected folder ({UNEXPECTED_FOLDER}/) stops the read",
-                   expect_stopped(*misplaced))
-            record("7. without the guard, Spark fills the renamed column with nulls silently",
-                   unguarded_read(spark, *cases["renamed"], shape))
-        except Exception as error:
-            traceback.print_exc()
-            results.append(False)
-            report.line(f"  ERROR  {error_summary(error)}")
+                def accepted():
+                    passed, detail, version["shape"] = expect_accepted(cases["unchanged"][0])
+                    return passed, detail
+                checks.run("1. unchanged copy accepted (control)", accepted)
+                checks.run(f"2. renamed column ({RENAMED_FROM} -> {RENAMED_TO}) stops the read",
+                           lambda: expect_stopped(*cases["renamed"]))
+                checks.run(f"3. dropped column ({DROPPED}) stops the read", lambda: expect_stopped(*cases["dropped"]))
+                checks.run(f"4. changed type ({RETYPED}: whole numbers -> decimals) stops the read",
+                           lambda: expect_stopped(*cases["retyped"]))
+                checks.run("5. a CSV dropped beside the exports stops the read",
+                           lambda: expect_stopped(*cases["stray_csv"]))
+                checks.run(f"6. a Parquet file in an unexpected folder ({UNEXPECTED_FOLDER}/) stops the read",
+                           lambda: expect_stopped(*cases["misplaced"]))
+                checks.run("7. without the guard, Spark fills the renamed column with nulls silently",
+                           lambda: unguarded_read(spark, *cases["renamed"], version.get("shape")))
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
-            record("8. temporary folder removed", (not scratch.exists(), f"{scratch} exists: {scratch.exists()}"))
-            fingerprint_after = sha256(source)
-            record("9. raw file unchanged (SHA-256 before = after)",
-                   (fingerprint_after == fingerprint_before, f"SHA-256 {fingerprint_after[:16]}…"))
-        report.line(f"\n{'All cases passed' if all(results) else 'Some cases did NOT pass'}")
+            checks.run("8. temporary folder removed", lambda: (not scratch.exists(), f"{scratch} exists: {scratch.exists()}"))
+            checks.run("9. raw file unchanged (SHA-256 before = after)", lambda: (
+                (after := sha256(source)) == fingerprint_before, f"SHA-256 {after[:16]}…"))
+        checks.summary()
     spark.stop()
-    sys.exit(0 if all(results) else 1)
+    sys.exit(checks.exit_code)
 
 
 if __name__ == "__main__":

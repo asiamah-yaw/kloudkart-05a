@@ -33,6 +33,11 @@ def main():
 
     spark = get_spark("build_promotion_performance")
     tables = tbl.for_dataset(args.dataset)
+    absent = tbl.missing(spark, tables.promotions, tables.products, tables.events, tables.order_lines)
+    if absent:
+        spark.stop()
+        sys.exit(f"Not found: {', '.join(absent)}. Build the tables first: "
+                 f"work/jobs/rebuild_all.py --dataset {args.dataset}")
     ensure_tables(spark, tables)
     run = Run(spark, tables, "promo_perf", args.dataset, " ".join(sys.argv[1:]))
 
@@ -51,8 +56,9 @@ def main():
             report.line("\nPromotions by number of comparison windows kept (0 = no baseline, so no lift):")
             table(report, written.filter("bulk_account_included")
                   .groupBy("baseline_windows_used").count().orderBy("baseline_windows_used"))
-            report.line("\nEvery promotion, bulk account excluded (lift in %; revenue net of discount, GHS, "
-                        "primary = delivered + pending):")
+            report.line("\nEvery promotion, bulk account excluded. Lift % = (actual - baseline) / baseline x 100, "
+                        "where baseline = mean of the kept comparison windows; revenue in GHS, net of discount "
+                        "(quantity x unit price - discount), primary = delivered + pending:")
             table(report, written.filter(~F.col("bulk_account_included")).select(
                 "promo_code", "category", "starts_at", "baseline_windows_used",
                 "views", "lift_views_pct", "orders", "lift_orders_pct",

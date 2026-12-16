@@ -12,6 +12,8 @@ What it tries (each with the same call the pipeline makes):
      own commit (corrections.prepare, localCheckpoint, corrections.apply, DR-31)
   4. find the newest snapshot and its parent (tables.latest_snapshot)
   5. read the table as it was before the MERGE (VERSION AS OF)
+  6. replace one month of a month-partitioned table, leaving the other months
+     untouched (writeTo(...).overwrite(month range), DR-30)
 
 Safety:
   - It writes only in its own namespace, lake.smoke_test, and refuses to run
@@ -22,7 +24,9 @@ Safety:
     failure, then checks the catalog and the warehouse folder are both clean.
 
 Each step prints PASS, FAIL, ERROR (it crashed; the other steps still run) or
-SKIP (a step it needs did not pass). Exit code 1 unless every step passes.
+SKIP (a step it needs did not pass). It keeps its own step runner because of
+SKIP; errors are shortened with the shared reports.error_summary. Exit code 1
+unless every step passes.
 
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/tools/smoke_test.py
@@ -38,7 +42,7 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import IntegerType, StringType, StructField, StructType, TimestampType
 
 from kloudkart import config, corrections, rejects, schemas, tables as tbl
-from kloudkart.reports import Report
+from kloudkart.reports import Report, error_summary
 from kloudkart.session import get_spark
 
 NAMESPACE = f"{tbl.CATALOG}.smoke_test"
@@ -64,6 +68,9 @@ CORRECTION_ROWS = [
     ("O1", 1, Decimal("0.50"), "smoke", date(2025, 3, 1)),
     ("O9", 1, Decimal("9.99"), "smoke", date(2025, 3, 1)),
 ]
+# Step 6: January 2025 replaced by one new row; February's row must stay.
+JANUARY = ("2025-01-01 00:00:00", "2025-02-01 00:00:00")
+JANUARY_ROWS = [("O1", 9, datetime(2025, 1, 20, 12, 0), Decimal("9.00"))]
 
 
 def guard():
@@ -165,6 +172,15 @@ def step_time_travel(spark, state):
         f"O1/1 discount before the MERGE {then} (expected 1.00), now {now} (expected 0.50)")
 
 
+def step_month_overwrite(spark, state):
+    start, end = [F.lit(moment).cast("timestamp") for moment in JANUARY]
+    january = spark.createDataFrame(JANUARY_ROWS, LINES)
+    january.writeTo(SMOKE.order_lines).overwrite((F.col("order_ts") >= start) & (F.col("order_ts") < end))
+    rows = sorted((r["order_id"], r["line_no"]) for r in spark.table(SMOKE.order_lines).collect())
+    return rows == [("O1", 9), ("O2", 1)], (
+        f"rows after replacing January 2025: {rows} (expected January's new O1/9, and February's O2/1 untouched)")
+
+
 def step_cleanup(spark, state):
     clean_up(spark)
     namespaces = sorted(r[0] for r in spark.sql(f"SHOW NAMESPACES IN {tbl.CATALOG}").collect())
@@ -187,18 +203,13 @@ STEPS = [
     ("merge", "3. MERGE corrections read from the same table, as their own commit", ["create", "rejected"], step_merge),
     ("snapshots", "4. newest snapshot and its parent", ["merge"], step_snapshots),
     ("time_travel", "5. read the table as it was before the MERGE (VERSION AS OF)", ["merge"], step_time_travel),
+    ("month", "6. replace one month of a month-partitioned table, others untouched",
+     ["snapshots", "time_travel"], step_month_overwrite),
 ]
 FINAL_STEPS = [
-    ("cleanup", "6. smoke tables, files and namespace removed", [], step_cleanup),
-    ("untouched", "7. dev and history tables unchanged", [], step_untouched),
+    ("cleanup", "7. smoke tables, files and namespace removed", [], step_cleanup),
+    ("untouched", "8. dev and history tables unchanged", [], step_untouched),
 ]
-
-
-def short(error):
-    """The first useful lines of an error, for the report; the full traceback goes to the screen."""
-    lines = [line.strip() for line in str(error).splitlines() if line.strip()]
-    lines = [line for line in lines if not line.startswith("An error occurred while calling")]
-    return f"{type(error).__name__}: {' | '.join(lines[:2])[:400]}"
 
 
 def run_step(report, results, step, spark, state):
@@ -212,7 +223,7 @@ def run_step(report, results, step, spark, state):
             result = "PASS" if ok else "FAIL"
         except Exception as error:
             traceback.print_exc()
-            result, detail = "ERROR", short(error)
+            result, detail = "ERROR", error_summary(error)
     results[key] = result
     report.line(f"  {result:<6} {text}")
     report.line(f"         {detail}")

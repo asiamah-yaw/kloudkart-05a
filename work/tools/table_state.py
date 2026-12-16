@@ -34,25 +34,16 @@ import sys
 
 from pyspark.sql import functions as F
 
-from kloudkart import config, guards, tables as tbl
+from kloudkart import config, guards, tables as tbl, times
 from kloudkart.reports import Report
 from kloudkart.session import get_spark
 
 CURATED = ("products", "promotions", "events", "order_lines", "rejected")
-TIME_TEXT = "yyyy-MM-dd HH:mm:ss.SSSSSS"
 STATES = {
     "succeeded": "finished: succeeded",
     "failed": "finished: FAILED",
     "started": "NOT FINISHED",
 }
-
-
-def existing_tables(spark, namespace):
-    """Names of the tables in a namespace; empty if the namespace does not exist."""
-    catalog, name = namespace.split(".", 1)
-    if name not in {row[0] for row in spark.sql(f"SHOW NAMESPACES IN {catalog}").collect()}:
-        return set()
-    return {row["tableName"] for row in spark.sql(f"SHOW TABLES IN {namespace}").collect()}
 
 
 def runs(spark, tables):
@@ -65,8 +56,8 @@ def runs(spark, tables):
         F.max_by("message", "logged_at").alias("message"),
     ).orderBy(F.desc("started_ts")).select(
         "run_id", "job", "status", "message",
-        F.date_format("started_ts", TIME_TEXT).alias("started"),
-        F.date_format("ended_ts", TIME_TEXT).alias("ended"),
+        F.date_format("started_ts", times.SPARK_TEXT).alias("started"),
+        F.date_format("ended_ts", times.SPARK_TEXT).alias("ended"),
         (F.unix_timestamp("ended_ts") - F.unix_timestamp("started_ts")).alias("seconds"),
     ).collect())
 
@@ -74,7 +65,7 @@ def runs(spark, tables):
 def current_snapshot(spark, table):
     """The snapshot readers see now (latest in the table's history), with its commit time, operation and rows."""
     return spark.sql(
-        f"SELECT h.snapshot_id, date_format(s.committed_at, '{TIME_TEXT}') AS committed, "
+        f"SELECT h.snapshot_id, date_format(s.committed_at, '{times.SPARK_TEXT}') AS committed, "
         f"s.operation, s.summary['total-records'] AS total_records "
         f"FROM {table}.history h JOIN {table}.snapshots s ON h.snapshot_id = s.snapshot_id "
         f"ORDER BY h.made_current_at DESC LIMIT 1").first()
@@ -98,7 +89,7 @@ def snapshot_at(spark, table, moment):
 def report_runs(report, spark, tables, shown, running, attention):
     """Print the recent runs; return when the last successful run ended (UTC text), or None."""
     report.line("\n== Recent runs (ops.run_log), newest first")
-    if "run_log" not in existing_tables(spark, tables.ops):
+    if "run_log" not in tbl.existing_tables(spark, tables.ops):
         report.line("  no runs recorded yet")
         return None
     all_runs = runs(spark, tables)
@@ -127,7 +118,7 @@ def report_tables(report, spark, tables, last_success, running, attention):
     """Print each curated table's current snapshot and the snapshot current at the last successful run."""
     report.line("\n== Curated tables: the snapshot readers see now, and the one current when the last "
                 "successful run ended")
-    present = existing_tables(spark, tables.curated)
+    present = tbl.existing_tables(spark, tables.curated)
     report.line(f"  {'table':<12} {'snapshots':>9}  {'current snapshot':<20} {'committed (UTC)':<19}  "
                 f"{'operation':<10} {'total rows':>13}  {'at last success':<20}")
     for name in CURATED:

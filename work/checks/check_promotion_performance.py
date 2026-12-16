@@ -15,17 +15,16 @@ Output is also saved to work/reports/check_promotion_performance_<dataset>.txt.
 """
 import argparse
 import sys
-import traceback
-from datetime import datetime, timedelta
+from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from pyspark.sql import functions as F
 
-from kloudkart import config, promo_performance, rules, tables as tbl
-from kloudkart.reports import Report, error_summary
+from kloudkart import config, promo_performance, rules, tables as tbl, times
+from kloudkart.checklist import Checklist
+from kloudkart.reports import Report
 from kloudkart.session import get_spark
 
-TIME = "%Y-%m-%d %H:%M:%S"
 CENT = Decimal("0.01")
 APP_PERIOD = ("2025-03-01 00:00:00", "2026-05-01 00:00:00")  # DR-20's period, E-031
 
@@ -36,16 +35,15 @@ def calendar(spark, tables):
         "promo_code", "category",
         F.date_format("starts_at_local", "yyyy-MM-dd HH:mm:ss").alias("start"),
         F.date_format("ends_at_local", "yyyy-MM-dd HH:mm:ss").alias("end")).collect()
-    promos = [(r["promo_code"], r["category"], datetime.strptime(r["start"], TIME),
-               datetime.strptime(r["end"], TIME)) for r in rows]
+    promos = [(r["promo_code"], r["category"], times.parse(r["start"]), times.parse(r["end"])) for r in rows]
     return sorted(promos, key=lambda p: p[2])
 
 
 def kept_weeks(promo, promos):
     """D3 in plain Python: the comparison weeks kept for one promotion."""
     _, _, start, end = promo
-    closed_start, closed_end = (datetime.strptime(t, TIME) for t in rules.SHOP_CLOSED)
-    history_start = datetime.strptime(rules.WINDOW_START, TIME)
+    closed_start, closed_end = (times.parse(t) for t in rules.SHOP_CLOSED)
+    history_start = times.parse(rules.WINDOW_START)
     kept = []
     for weeks in rules.COMPARISON_WEEKS:
         w_start, w_end = start - timedelta(weeks=weeks), end - timedelta(weeks=weeks)
@@ -58,18 +56,16 @@ def kept_weeks(promo, promos):
 
 def recount(spark, tables, category, w_start, w_end):
     """One window re-counted with plain filters: {(measure, bulk included): value}."""
-    start, end = F.lit(w_start.strftime(TIME)).cast("timestamp"), F.lit(w_end.strftime(TIME)).cast("timestamp")
     products = spark.table(tables.products).select("product_id", "category")
     if category != rules.STORE_WIDE:
         products = products.filter(F.col("category") == category)
-    events = (spark.table(tables.events).filter((F.col("event_ts") >= start) & (F.col("event_ts") < end))
-              .join(products, "product_id"))
+    events = spark.table(tables.events).filter(times.in_range("event_ts", w_start, w_end)).join(products, "product_id")
     bulk = F.coalesce(F.col("customer_id") == rules.BULK_ACCOUNT, F.lit(False))
     event_row = events.agg(*[
         F.sum(F.when((F.col("event_type") == kind) & keep, 1).otherwise(0)).alias(f"{name}_{label}")
         for name, kind in rules.PROMOTION_EVENTS.items()
         for label, keep in (("with", F.lit(True)), ("without", ~bulk))]).first()
-    lines = (spark.table(tables.order_lines).filter((F.col("order_ts") >= start) & (F.col("order_ts") < end))
+    lines = (spark.table(tables.order_lines).filter(times.in_range("order_ts", w_start, w_end))
              .join(products, "product_id")
              .withColumn("net", F.col("quantity") * F.col("unit_price_ghs") - F.col("discount_ghs")))
     primary = F.col("status").isin(*rules.PRIMARY_STATUSES)
@@ -88,7 +84,7 @@ def recount(spark, tables, category, w_start, w_end):
 
 
 def compare_sample(spark, tables, promo, promos, written):
-    """Every figure of one promotion, both bulk choices: rows breaking the recalculation."""
+    """Every figure of one promotion, both bulk choices: the figures that differ from the recalculation."""
     code, category, start, end = promo
     weeks = kept_weeks(promo, promos)
     own = recount(spark, tables, category, start, end)
@@ -109,7 +105,7 @@ def compare_sample(spark, tables, promo, promos, written):
                 same_actual = row[measure] == actual
                 same_baseline = (baseline is None and row[f"baseline_{measure}"] is None) or (
                     baseline is not None and abs(row[f"baseline_{measure}"] - baseline) <= 0.006)
-            lift = (None if not baseline else round(float((Decimal(actual) - Decimal(baseline)) / Decimal(baseline) * 100), 1))
+            lift = None if not baseline else round(float((Decimal(actual) - Decimal(baseline)) / Decimal(baseline) * 100), 1)
             stored_lift = row[f"lift_{measure}_pct"]
             same_lift = (lift is None and stored_lift is None) or (
                 lift is not None and stored_lift is not None and abs(stored_lift - lift) <= 0.051)
@@ -142,62 +138,53 @@ def main():
 
     spark = get_spark("check_promotion_performance")
     tables = tbl.for_dataset(args.dataset)
-    outcomes = []
+    absent = tbl.missing(spark, tables.promotion_performance, tables.promotions, tables.events, tables.order_lines)
+    if absent:
+        spark.stop()
+        sys.exit(f"Not found: {', '.join(absent)}. Run work/jobs/build_promotion_performance.py "
+                 f"--dataset {args.dataset} first.")
     with Report("check_promotion_performance", args.dataset, spark.version) as report:
         report.line(f"Checks of {tables.promotion_performance}\n")
-
-        def check(name, test):
-            try:
-                ok, detail = test()
-                result = "PASS" if ok else "FAIL"
-            except Exception as error:
-                traceback.print_exc()
-                ok, result, detail = False, "ERROR", error_summary(error)
-            outcomes.append(ok)
-            report.line(f"  {result:<6} {name}")
-            report.line(f"         {detail}")
-
+        checks = Checklist(report)
         promos = calendar(spark, tables)
-        table_frame = spark.table(tables.promotion_performance)
-        rows = table_frame.collect()
+        rows = spark.table(tables.promotion_performance).collect()
         written = {(r["promo_code"], r["bulk_account_included"]): r for r in rows}
         codes = {p[0] for p in promos}
 
-        check("two rows per promotion (bulk account included and not)", lambda: (
+        checks.run("two rows per promotion (bulk account included and not)", lambda: (
             len(rows) == 2 * len(promos) and set(written) == {(c, b) for c in codes for b in (True, False)},
             f"{len(rows)} rows for {len(promos)} promotions"))
-        check("comparison weeks kept = plain-Python recalculation of D3, every promotion", lambda: (
+        checks.run("comparison weeks kept = plain-Python recalculation of D3, every promotion", lambda: (
             not (wrong := [p[0] for p in promos for b in (True, False)
                            if list(written[(p[0], b)]["baseline_weeks_used"]) != kept_weeks(p, promos)]),
             f"promotions that differ: {wrong[:5] or 'none'}"))
-        check("primary revenue = delivered + pending, every row", lambda: (
+        checks.run("primary revenue = delivered + pending, every row", lambda: (
             not (wrong := [r["promo_code"] for r in rows if r["revenue_primary_ghs"]
                            != r["revenue_delivered_ghs"] + r["revenue_pending_ghs"]]),
             f"rows that differ: {wrong[:5] or 'none'}"))
-        check("bulk account included >= excluded, every figure", lambda: (
+        checks.run("bulk account included >= excluded, every figure", lambda: (
             not (wrong := [f"{c} {m}" for c in codes for m in promo_performance.COUNTS + promo_performance.REVENUES
                            if written[(c, True)][m] < written[(c, False)][m]]),
             f"figures that break it: {wrong[:5] or 'none'}"))
-        check("lift is null exactly when there is no baseline or it is 0", lambda: (
+        checks.run("lift is null exactly when there is no baseline or it is 0", lambda: (
             not (wrong := [f"{r['promo_code']} {m}" for r in rows for m in promo_performance.MEASURES
                            if (r[f"lift_{m}_pct"] is None) != (not r[f"baseline_{m}"])]),
             f"figures that break it: {wrong[:5] or 'none'}"))
-        check("window boundaries (rows made by hand)", lambda: boundary_test(spark))
+        checks.run("window boundaries (rows made by hand)", lambda: boundary_test(spark))
 
-        app_start, app_end = (datetime.strptime(t, TIME) for t in APP_PERIOD)
+        app_start, app_end = (times.parse(t) for t in APP_PERIOD)
         samples = {"first promotion": promos[0],
                    "first store-wide promotion": next(p for p in promos if p[1] == rules.STORE_WIDE),
                    "first category promotion in the app time-correction period": next(
                        p for p in promos if p[1] != rules.STORE_WIDE and app_start <= p[2] < app_end)}
         for label, promo in samples.items():
-            check(f"recount of the {label} ({promo[0]}, {promo[1]}, {promo[2]:%Y-%m-%d %H:%M})", lambda promo=promo: (
-                not (problems := compare_sample(spark, tables, promo, promos, written)),
-                f"{len(kept_weeks(promo, promos))} comparison window(s); differences: {problems[:3] or 'none'}"))
-
-        failed = outcomes.count(False)
-        report.line(f"\n{'All checks passed' if not failed else f'{failed} check(s) did not pass'}")
+            checks.run(f"recount of the {label} ({promo[0]}, {promo[1]}, {promo[2]:%Y-%m-%d %H:%M})",
+                       lambda promo=promo: (
+                           not (problems := compare_sample(spark, tables, promo, promos, written)),
+                           f"{len(kept_weeks(promo, promos))} comparison window(s); differences: {problems[:3] or 'none'}"))
+        checks.summary()
     spark.stop()
-    sys.exit(1 if failed else 0)
+    sys.exit(checks.exit_code)
 
 
 if __name__ == "__main__":
