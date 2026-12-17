@@ -1,8 +1,8 @@
 # Data findings: Kloud Kart, two years of storefront exports
 
 - **Author:** Yaw Omari Asiamah
-- **Date:** 2026-12-15
-- **Status:** First pass. Every finding below is backed by a committed test on the full history. The reconciliation to the curated tables is added once the cleaning pipeline has built them. The ranking is a draft, to be reviewed before submission.
+- **Date:** 2026-12-17
+- **Status:** Final. Every finding is backed by a committed test on the full history, and the reconciliation is measured on the curated tables built by the pipeline. Evidence IDs (E-0xx) refer to the evidence register in [evidence/register.md](evidence/register.md).
 
 ## Assumptions
 
@@ -10,6 +10,7 @@
 2. All times are UTC, which is Accra time: Ghana has no daylight saving.
 3. Revenue net of discount for an order line = quantity × unit_price_ghs − discount_ghs, in Ghana cedis (GHS).
 4. The data is the full history for cohort `cohort_1` at scale 1.0. Numbers from the 2 % development copy are never quoted.
+5. **Personal data.** The exports hold no names, e-mail addresses or phone numbers. `customer_id` and `session_id` are pseudonymous: they cannot name a person on their own, but Kloud Kart can link them to its customer records, so they are treated as personal data. They are kept because two findings need them (F-03 groups by customer, F-09 by guest status). They stay in the curated tables; reports show counts, never lists of customers, apart from the one account number F-03 must name.
 
 ## Summary
 
@@ -21,7 +22,7 @@ Every test lives in [work/diagnosis/](work/diagnosis/) and is run by `work/jobs/
 
 ## Reconciliation
 
-Raw rows are counted from the files themselves ([check_raw_contract_history.txt](work/reports/check_raw_contract_history.txt): Spark row counts equal the file footers for every source). "Expected after cleaning" is the raw count minus the rows the decided rules remove; it is confirmed against the curated tables once the pipeline has built them.
+Raw rows are counted from the files themselves ([check_raw_contract_history.txt](work/reports/check_raw_contract_history.txt): Spark row counts equal the file footers for every source, E-027). Curated and rejected rows are **measured** in the tables the pipeline builds: the full rebuild stops unless, for every source, raw = curated + rejected, and writes every count with its reason to `lake.ops.reconciliation` and every rejected row to `lake.kk.rejected`. The figures below are from the latest rebuild ([rebuild_all_run3_history.txt](work/reports/rebuild_all_run3_history.txt), E-061); every rebuild since the first (E-035) gave the same counts in every bucket. Each rejected count was predicted by the diagnosis before the pipeline existed, and the rebuild matched every prediction.
 
 | Stage | Rows | Delta | Reason |
 |---|---|---|---|
@@ -30,20 +31,22 @@ Raw rows are counted from the files themselves ([check_raw_contract_history.txt]
 | Events, raw: total | 107,923,388 | | |
 | Duplicate event copies (F-07) | | −429,495 | `duplicate_event` |
 | Events outside the two years (lead 12) | | −583 | `outside_window` (113 + 470) |
-| **Events, expected after cleaning** | **107,493,310** | | 107,923,388 − 429,495 − 583 |
+| **Events, curated (`lake.kk.events`)** | **107,493,310** | | 107,923,388 − 429,495 − 583 |
 | Order lines, raw: exports 2024-11-02 to 2025-07-02 | 1,594,772 | | |
 | Order lines, raw: exports 2025-08-02 to 2026-10-02 | 3,715,518 | | |
 | Order lines, raw: total | 5,310,290 | | |
 | Older copy of the re-sent November 2025 lines (F-04) | | −220,811 | `superseded_by_newer_export` |
-| **Order lines, expected after cleaning** | **5,089,479** | | 5,310,290 − 220,811; equals the count of distinct (order_id, line_no) (lead 25) |
+| **Order lines, curated (`lake.kk.order_lines`)** | **5,089,479** | | 5,310,290 − 220,811; equals the count of distinct (order_id, line_no) (lead 25) |
 | Finance corrections, raw | 1,891 | | |
 | Repeated correction rows (F-11) | | −2 | `duplicate_correction` |
 | Corrections with no matching order (F-10) | | −5 | `correction_order_not_found` |
-| **Corrections, expected to be applied** | **1,884** | | 1,891 − 2 − 5 |
+| **Corrections, applied (one per order line)** | **1,884** | | 1,891 − 2 − 5 |
 | Products | 1,200 | 0 | |
 | Promotions | 74 | 0 | |
 
 No order line falls outside the two years (lead 12). The duplicate events and the edge events do not overlap: the duplicates are all from February 2026 (lead 25c).
+
+Rows kept but flagged (not removed), measured in the same rebuild: order time moved back one hour 1,274,179 lines (F-01); pending, not yet settled 554,092 lines (F-05); bulk account 35,637 lines (F-03). Applying the 1,884 corrections raised the total discount from 113,329,123.69 GHS to 113,676,706.20 GHS, **+347,582.51 GHS** (F-06); the table's snapshot before the corrections is kept and tagged, so an auditor can see both (E-035, E-050).
 
 ## Findings, ranked by risk
 
@@ -98,7 +101,7 @@ No order line falls outside the two years (lead 12). The duplicate events and th
 - **How I detected it:** promotion lines without a discount by channel and month (lead 9): 2,095 on the app in March 2026 against 125 to 716 in other months. Every other calendar promotion line's discount equals its promotion's percentage (lead 22). Finance's correction list covers these exact lines (lead 7), and its amounts match the promotion's percentage: 1,871 exactly, 13 within 0.01 GHS (lead 24).
 - **Scale:** 1,884 lines; 347,582.51 GHS of discount missing (lead 24).
 - **Effect on Nana's numbers:** that promotion's revenue net of discount is overstated by 347,582.51 GHS until corrected.
-- **What I did:** decision, applied by the cleaning pipeline: apply Finance's corrected discounts, once per line, with the before and after kept in the table's history.
+- **What I did:** decision, applied by the cleaning pipeline: apply Finance's corrected discounts, once per line, with the before and after kept in the table's history. Mid-lab, Finance asked that every corrected line say why: each of the 1,884 lines now carries Finance's reason in `correction_reason`, added to the existing table without rebuilding the history; only March 2026 was rewritten and no amount moved (E-050).
 - **Residual risk:** Finance's rounding is used; it differs from a recalculation by at most 0.01 GHS on 13 lines.
 
 ### F-07: Three days of events were delivered twice (Severity: Medium)
@@ -126,7 +129,7 @@ No order line falls outside the two years (lead 12). The duplicate events and th
 - **Scale:** 22,725,749 new-storefront events with customer 0 (1,592,460 + 1,818,101 + 18,178,365 + 1,136,823); 11,048,623 old-storefront events with none (lead 5).
 - **Effect on Nana's numbers:** none on her measures. Any count of customers would make "customer 0" the biggest shopper.
 - **What I did:** decision, applied by the cleaning pipeline: guests are null in both.
-- **Residual risk:** none found.
+- **Residual risk:** the new export writes customers as text (`C0000123`), turned into the number 123. A badly shaped id would become null and look like a guest. Today there are none (0 badly shaped, lead 6), and the rule check "every customer_id is a number" passes on every rebuild ([check_curated_history.txt](work/reports/check_curated_history.txt)); a future export that breaks the shape would show there first.
 
 ### F-10: Five corrections match no order (Severity: Low)
 
@@ -151,8 +154,8 @@ No order line falls outside the two years (lead 12). The duplicate events and th
 - **What it is:** from 13 July to 13 October 2025 the new storefront wrote many small files a day.
 - **How I detected it:** files and rows per file by file name (lead 25).
 - **Scale:** 8,843 small files holding 12,578,600 rows, 1 to 2,391 rows each (average 1,422), against 355 later files averaging 167,823 rows. The small files are 96.1 % of the new storefront's 9,199 files (8,843 ÷ 9,199) and hold 17.3 % of its rows (12,578,600 ÷ 72,585,144).
-- **Effect on Nana's numbers:** none. Every read of that period has to open thousands of files, which is slower; measured in the runtime report.
-- **What I did:** the curated tables are written in larger files; the layout is chosen and measured in the runtime report and its decision note.
+- **Effect on Nana's numbers:** none. Every read of that period has to open thousands of files, which is slower.
+- **What I did:** the curated tables are written one file per day for events and one per month for order lines, and the maintenance job compacts any day that has more. Measured: one month in this small-file period takes longer than the largest month (August 2025 145 s against December 2025 130 s, E-058, E-059), and a deliberately fragmented month answered the 7-day question in 4.45 s against 0.72 s after compaction (E-052). Details in [runtime_report.md](runtime_report.md) and [ADR-002](decisions/ADR-002-curated-table-layout.md).
 - **Residual risk:** none for the numbers.
 
 ## Looked wrong, is not wrong
