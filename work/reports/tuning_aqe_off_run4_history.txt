@@ -1,0 +1,39 @@
+# reprocess_month_2025-08 on dataset 'history'
+# started 2026-12-17 18:19:03 UTC
+# script and arguments: /home/jovyan/work/jobs/reprocess_month.py --dataset history --month 2025-08
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Reprocess of 2025-08 (2025-08-01 to before 2025-09-01, UTC) from /home/jovyan/data/history into lake.kk (run f569e22247e64365aa0838184ad97321)
+Settings: spark.sql.shuffle.partitions=200; spark.sql.adaptive.enabled=false; spark.sql.adaptive.coalescePartitions.enabled=true; spark.sql.adaptive.advisoryPartitionSizeInBytes=67108864b; spark.sql.adaptive.skewJoin.enabled=true; spark.sql.autoBroadcastJoinThreshold=10485760b; spark.sql.files.maxPartitionBytes=134217728b; spark.sql.files.openCostInBytes=4194304b
+
+== Stage: events
+  events: raw rows read from the folders that can hold the month (CLICKSTREAM_NEW)      5,219,620
+  events: rows written over the month in lake.kk.events                 4,302,035
+  events: rejected rows in the month, by reason (computed now / in the rejected table)
+    same
+  (events took 123 s)
+
+== Stage: order lines
+  order lines: raw rows read (every export)                             5,310,290
+  order lines: raw rows recorded within a day of the month, cleaned        215,795
+  order lines: rows written over the month in lake.kk.order_lines         203,609
+  order lines: Finance's corrections applied in the month                       0
+  order lines: lines of the month carrying Finance's reason (DR-37)              0
+  order lines: rejected rows in the month, by reason (computed now / in the rejected table)
+    same
+  (order lines took 51 s)
+
+Run f569e22247e64365aa0838184ad97321 succeeded. Total including Spark start-up: 189 s (target under 180 s: NOT met)
+Rejected rows of the month match the rejected table: yes
+
+== Spark UI: the 8 stages with the most task time (task seconds = all tasks added up; per task: 0 / 0.5 / 0.75 / 1 quantiles)
+   stage  tasks   task s  per task s (min / median / p75 / max)  input MiB   shuffle r/w MiB  spill MiB  name
+       2    114     78.4              0.36 / 0.52 / 0.71 / 3.04        8.9      0.0/0.0             0.0  localCheckpoint at NativeMethodAccessorImpl.java:0
+       4    200     70.9              0.16 / 0.30 / 0.38 / 1.45        0.0    411.3/0.0             0.0  localCheckpoint at NativeMethodAccessorImpl.java:0
+       6    200     45.2              0.00 / 0.00 / 0.00 / 3.80        0.0    326.2/0.0             0.0  overwrite at NativeMethodAccessorImpl.java:0
+       3    114     35.7              0.13 / 0.26 / 0.32 / 1.20    1,578.0      0.0/411.3           0.0  localCheckpoint at NativeMethodAccessorImpl.java:0
+      13    314     33.0              0.00 / 0.07 / 0.14 / 1.21    3,194.2      0.0/0.0             0.0  collect at /home/jovyan/work/jobs/reprocess_month.py:80
+       7    114     31.5              0.00 / 0.26 / 0.41 / 1.60    1,578.0      0.0/0.0             0.0  count at NativeMethodAccessorImpl.java:0
+       5    200     22.1              0.05 / 0.10 / 0.13 / 0.24    1,616.1      0.0/326.2           0.0  overwrite at NativeMethodAccessorImpl.java:0
+      23    200     19.5              0.03 / 0.07 / 0.11 / 0.78       59.0      0.0/5.4             0.0  count at NativeMethodAccessorImpl.java:0

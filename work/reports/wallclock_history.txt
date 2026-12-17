@@ -58,3 +58,12 @@
 2026-12-17 11:20:40 UTC | rebuild_all history | step 4d, final code, default settings, run 1 of 3 | stopwatch 1095 s
 2026-12-17 11:54:16 UTC | rebuild_all history | step 4d, final code, default settings, run 2 of 3 | stopwatch 1181 s
 2026-12-17 12:13:50 UTC | rebuild_all history | step 4d, final code, default settings, run 3 of 3 | stopwatch 1130 s
+2026-12-17 18:12:41 UTC | reprocess_month history 2025-08 | step 4h, defaults, run 1 of 9 | exit 0 | stopwatch 148 s
+2026-12-17 18:15:47 UTC | reprocess_month history 2025-08 | step 4h, aqe_off, run 2 of 9 | exit 0 | stopwatch 186 s
+2026-12-17 18:18:48 UTC | reprocess_month history 2025-08 | step 4h, read32m, run 3 of 9 | exit 0 | stopwatch 181 s
+2026-12-17 18:22:05 UTC | reprocess_month history 2025-08 | step 4h, aqe_off, run 4 of 9 | exit 0 | stopwatch 197 s
+2026-12-17 18:24:59 UTC | reprocess_month history 2025-08 | step 4h, read32m, run 5 of 9 | exit 0 | stopwatch 174 s
+2026-12-17 18:27:34 UTC | reprocess_month history 2025-08 | step 4h, defaults, run 6 of 9 | exit 0 | stopwatch 154 s
+2026-12-17 18:30:31 UTC | reprocess_month history 2025-08 | step 4h, read32m, run 7 of 9 | exit 0 | stopwatch 178 s
+2026-12-17 18:33:18 UTC | reprocess_month history 2025-08 | step 4h, defaults, run 8 of 9 | exit 0 | stopwatch 167 s
+2026-12-17 18:36:38 UTC | reprocess_month history 2025-08 | step 4h, aqe_off, run 9 of 9 | exit 0 | stopwatch 200 s
