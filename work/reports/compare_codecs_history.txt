@@ -1,0 +1,85 @@
+# compare_codecs on dataset 'history'
+# started 2026-12-17 16:45:45 UTC
+# script and arguments: /home/jovyan/work/jobs/compare_codecs.py --dataset history
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Codecs zstd, snappy, gzip on 2026-09 of lake.kk.events, written into lake.exp
+Settings: spark.sql.shuffle.partitions=200; spark.sql.adaptive.enabled=true; spark.sql.adaptive.coalescePartitions.enabled=true; spark.sql.adaptive.advisoryPartitionSizeInBytes=67108864b; spark.sql.adaptive.skewJoin.enabled=true; spark.sql.autoBroadcastJoinThreshold=10485760b; spark.sql.files.maxPartitionBytes=134217728b; spark.sql.files.openCostInBytes=4194304b
+lake.kk.events: write.parquet.compression-codec = zstd; one data file's footer says zstd; Iceberg 1.11.0
+
+== Writes (5,429,284 rows, one file per day, level: library default)
+  zstd     30 files    69.14 MiB (1.000 of zstd); writes 24.9 / 15.9 s; footers say zstd
+PASS  zstd: every file's footer names zstd only
+PASS  zstd: a repeat write gives the same bytes, file by file
+  snappy   30 files    95.91 MiB (1.387 of zstd); writes 15.2 / 14.8 s; footers say snappy
+PASS  snappy: every file's footer names snappy only
+PASS  snappy: a repeat write gives the same bytes, file by file
+  gzip     30 files    68.30 MiB (0.988 of zstd); writes 17.4 / 16.5 s; footers say gzip
+PASS  gzip: every file's footer names gzip only
+PASS  gzip: a repeat write gives the same bytes, file by file
+PASS  same layout for every codec: same days, one file each, same rows per file
+PASS  every row of the month written
+
+== Reads: 1 warm-up round + 6 measured rounds, one per ordering of the codecs; 7-day period 2026-09-24 00:00:00 to before 2026-10-01 00:00:00
+  round    codec   question           seconds  tasks  chosen MiB
+  warm-up  zstd    7-day question        1.48      6       15.29
+  warm-up  zstd    whole-month scan      3.61     17       69.14
+  warm-up  snappy  7-day question        0.48      6       21.27
+  warm-up  snappy  whole-month scan      2.66     19       95.91
+  warm-up  gzip    7-day question        0.61      6       15.15
+  warm-up  gzip    whole-month scan      2.57     17       68.30
+  1        zstd    7-day question        0.41      6       15.29
+  1        zstd    whole-month scan      2.58     17       69.14
+  1        snappy  7-day question        0.45      6       21.27
+  1        snappy  whole-month scan      2.21     19       95.91
+  1        gzip    7-day question        0.50      6       15.15
+  1        gzip    whole-month scan      2.62     17       68.30
+  2        zstd    7-day question        0.54      6       15.29
+  2        zstd    whole-month scan      2.14     17       69.14
+  2        gzip    7-day question        0.69      6       15.15
+  2        gzip    whole-month scan      2.16     17       68.30
+  2        snappy  7-day question        0.37      6       21.27
+  2        snappy  whole-month scan      2.05     19       95.91
+  3        snappy  7-day question        0.60      6       21.27
+  3        snappy  whole-month scan      2.03     19       95.91
+  3        zstd    7-day question        0.42      6       15.29
+  3        zstd    whole-month scan      1.78     17       69.14
+  3        gzip    7-day question        0.51      6       15.15
+  3        gzip    whole-month scan      2.44     17       68.30
+  4        snappy  7-day question        0.42      6       21.27
+  4        snappy  whole-month scan      1.91     19       95.91
+  4        gzip    7-day question        0.56      6       15.15
+  4        gzip    whole-month scan      2.48     17       68.30
+  4        zstd    7-day question        0.45      6       15.29
+  4        zstd    whole-month scan      2.71     17       69.14
+  5        gzip    7-day question        1.22      6       15.15
+  5        gzip    whole-month scan      3.27     17       68.30
+  5        zstd    7-day question        0.62      6       15.29
+  5        zstd    whole-month scan      1.80     17       69.14
+  5        snappy  7-day question        0.41      6       21.27
+  5        snappy  whole-month scan      2.09     19       95.91
+  6        gzip    7-day question        0.50      6       15.15
+  6        gzip    whole-month scan      2.14     17       68.30
+  6        snappy  7-day question        0.34      6       21.27
+  6        snappy  whole-month scan      1.68     19       95.91
+  6        zstd    7-day question        0.57      6       15.29
+  6        zstd    whole-month scan      2.32     17       69.14
+PASS  7-day question: the same answer for every codec in every run
+PASS  whole-month scan: the same answer for every codec in every run
+
+== Result (measured rounds)
+  7-day question    zstd    median   0.50 s (0.41 to 0.62); zstd spread 0.20 s
+  7-day question    snappy  median   0.41 s (0.34 to 0.60); zstd spread 0.20 s
+  7-day question    gzip    median   0.53 s (0.50 to 1.22); zstd spread 0.20 s
+  whole-month scan  zstd    median   2.23 s (1.78 to 2.71); zstd spread 0.93 s
+  whole-month scan  snappy  median   2.04 s (1.68 to 2.21); zstd spread 0.93 s
+  whole-month scan  gzip    median   2.46 s (2.14 to 3.27); zstd spread 0.93 s
+  snappy against zstd: -38.7% bytes saved; slower beyond zstd's spread: no -> keep zstd (rule: at least 20% smaller, not slower); the tables Adwoa queries are not changed in 05A
+  gzip against zstd: +1.2% bytes saved; slower beyond zstd's spread: no -> keep zstd (rule: at least 20% smaller, not slower); the tables Adwoa queries are not changed in 05A
+
+Experiment tables dropped; lake.exp now holds: events_small_files_dev, events_small_files_history
+PASS  no codec table left behind
+
+
+All checks passed
