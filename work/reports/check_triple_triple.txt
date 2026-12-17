@@ -1,0 +1,16 @@
+# check_triple on dataset 'triple'
+# started 2026-12-17 15:35:22 UTC
+# script and arguments: /home/jovyan/work/checks/check_triple.py
+# container limits: 4 CPUs, 6 GiB memory
+
+Triple-volume figures against the history's, 3,717 and 3,717 figures
+PASS  the same figures on both sides (section, key, measure)
+  3 times                           1,789 of  1,789 figures hold
+  3 times (within 0.015)              740 of    740 figures hold
+  unchanged                           300 of    300 figures hold
+  unchanged (within 0.0001)           148 of    148 figures hold
+  unchanged (within 0.1)              740 of    740 figures hold
+PASS  every figure follows its rule (0 do not)
+
+
+All checks passed

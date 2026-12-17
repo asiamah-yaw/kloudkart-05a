@@ -2,14 +2,17 @@
 
 Compares work/reports/figures_spark_history.csv with figures_spark_triple.csv
 (both written by jobs/export_reference_figures.py), every figure against a
-rule fixed before the run, because exact copies of the history must give:
+rule taken from how the figure is computed, because exact copies of the
+history must give:
   - unchanged: lifts, conversion (views to purchases), the comparison windows
     used, and the reference tables' rows (products and promotions are not
     copied three times);
   - exactly 3 times: every count, revenue, discount and reconciliation bucket
-    (raw, curated and every rejected reason), and every baseline average;
+    (raw, curated and every rejected reason);
   - within rounding only where the figure is rounded after the division:
-    lifts to 0.1, conversion to 0.0001, baseline money to 0.03 GHS.
+    lifts to 0.1, conversion to 0.0001, and every baseline average (counts and
+    money) to 0.015, because promo_performance.py rounds each average to 2
+    decimals and 3 times a rounding of up to 0.005 is up to 0.015.
 Any figure outside its rule fails the check, and the triple run's timing is
 then void (verdict 5.1). Read only; standard library and kloudkart only.
 
@@ -28,7 +31,7 @@ COPIES = 3
 UNCHANGED = {"baseline_weeks_used", "baseline_windows_used"}
 ROUNDED = {"view_to_purchase": Decimal("0.0001")}  # measure: largest difference allowed
 LIFT_ROUNDING = Decimal("0.1")
-BASELINE_MONEY_ROUNDING = Decimal("0.03")
+BASELINE_ROUNDING = Decimal("0.015")  # averages rounded to 2 decimals (promo_performance.py), times 3
 REFERENCE_KEYS = ("products|", "promotions|")  # reconciliation keys of the tables copied once
 
 
@@ -40,8 +43,8 @@ def rule(section, key, measure):
         return "unchanged", ROUNDED[measure]
     if measure.startswith("lift_"):
         return "unchanged", LIFT_ROUNDING
-    if measure.startswith("baseline_") and measure.endswith("_ghs"):
-        return "3 times", BASELINE_MONEY_ROUNDING
+    if measure.startswith("baseline_"):
+        return "3 times", BASELINE_ROUNDING
     return "3 times", Decimal(0)
 
 

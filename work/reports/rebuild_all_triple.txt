@@ -1,0 +1,70 @@
+# rebuild_all on dataset 'triple'
+# started 2026-12-17 14:24:16 UTC
+# script and arguments: /home/jovyan/work/jobs/rebuild_all.py --dataset triple
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Rebuild of /home/jovyan/data/triple into lake.kk_triple (run 5a2fc5b5dfac42bf9ceb8e93cc835b37)
+Settings: spark.sql.shuffle.partitions=200; spark.sql.adaptive.enabled=true; spark.sql.adaptive.coalescePartitions.enabled=true; spark.sql.adaptive.advisoryPartitionSizeInBytes=67108864b; spark.sql.adaptive.skewJoin.enabled=true; spark.sql.autoBroadcastJoinThreshold=10485760b; spark.sql.files.maxPartitionBytes=134217728b; spark.sql.files.openCostInBytes=4194304b
+
+== Stage: reference
+  products: raw rows, all written to lake.kk_triple.products                1,200
+  promotions: raw rows, all written to lake.kk_triple.promotions               74
+  (reference took 5 s)
+
+== Stage: events
+  events: raw rows read (both storefronts)                            323,770,164
+  events: curated rows written to lake.kk_triple.events               322,479,930
+  events: rows rejected to lake.kk_triple.rejected                      1,290,234
+  (events took 2965 s)
+
+== Stage: order lines
+  order lines: raw rows read (both export versions)                    15,930,870
+  order lines: curated rows written to lake.kk_triple.order_lines      15,268,437
+  order lines: rows rejected to lake.kk_triple.rejected                   662,433
+  order lines: order time corrected by one hour (DR-20)                 3,822,537
+  order lines: pending and not yet settled (DR-24)                      1,662,276
+  order lines: bulk account (DR-25)                                       106,911
+  (order lines took 261 s)
+
+== Stage: corrections
+  corrections: rows in Finance's list                                       5,673
+  corrections: applied, one per order line (DR-26)                          5,652
+  corrections: applied lines carrying Finance's reason (DR-37)              5,652
+  corrections: rows rejected to lake.kk_triple.rejected                        21
+  order_lines snapshot before corrections: 2283201973579693175
+  order_lines snapshot after corrections:  8262538411033915632
+  total discount before: 339987371.07 GHS; after: 341030118.60 GHS; added by the corrections: 1042747.53 GHS
+  before, for an auditor: SELECT SUM(discount_ghs) FROM lake.kk_triple.order_lines VERSION AS OF 2283201973579693175
+  (corrections took 37 s)
+
+== Reconciliation (raw = curated or applied + rejected, checked per source)
+  source         measure    reason                                 rows
+  products       raw                                              1,200
+  products       curated                                          1,200
+  promotions     raw                                                 74
+  promotions     curated                                             74
+  events         raw                                        323,770,164
+  events         curated                                    322,479,930
+  events         rejected   duplicate_event                   1,288,485
+  events         rejected   outside_window                        1,749
+  order_lines    raw                                         15,930,870
+  order_lines    curated                                     15,268,437
+  order_lines    rejected   superseded_by_newer_export          662,433
+  corrections    raw                                              5,673
+  corrections    curated                                          5,652
+  corrections    rejected   correction_order_not_found               15
+  corrections    rejected   duplicate_correction                      6
+
+Run 5a2fc5b5dfac42bf9ceb8e93cc835b37 succeeded in 3269 s; total including Spark start-up: 3283 s (target under 1200 s: NOT met; the command's stopwatch time is the headline)
+
+== Spark UI: the 8 stages with the most task time (task seconds = all tasks added up; per task: 0 / 0.5 / 0.75 / 1 quantiles)
+   stage  tasks   task s  per task s (min / median / p75 / max)  input MiB   shuffle r/w MiB  spill MiB  name
+      27    908  3,618.3             0.08 / 0.50 / 0.64 / 74.51      899.0      0.0/23,634.3   63,941.9  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      29    200  2,300.4           9.11 / 11.29 / 12.42 / 15.78        0.0 23,634.3/24,807.8        0.0  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      32     85  2,230.7           8.68 / 26.62 / 29.48 / 34.82        0.0 24,807.8/0.0             0.0  sql at NativeMethodAccessorImpl.java:0
+      33    908  2,026.3             0.11 / 0.39 / 0.46 / 42.14      899.0      0.0/23,172.6        0.0  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      35  1,108  1,190.2             0.06 / 0.09 / 0.12 / 11.36       68.7 23,172.6/106.7           0.0  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      59     16    139.0            2.47 / 7.99 / 12.95 / 13.47        0.0    868.7/665.0           0.0  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      74     28    132.0              1.30 / 4.55 / 5.39 / 7.75        0.0  1,562.4/42.9            0.0  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      64      5    120.3           5.50 / 28.46 / 29.55 / 29.97        0.0    665.0/0.0             0.0  sql at NativeMethodAccessorImpl.java:0

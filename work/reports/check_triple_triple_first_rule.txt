@@ -1,0 +1,36 @@
+# check_triple on dataset 'triple'
+# started 2026-12-17 15:23:09 UTC
+# script and arguments: /home/jovyan/work/checks/check_triple.py
+# container limits: 4 CPUs, 6 GiB memory
+
+Triple-volume figures against the history's, 3,717 and 3,717 figures
+PASS  the same figures on both sides (section, key, measure)
+  3 times                           2,346 of  2,381 figures hold
+  3 times (within 0.03)               148 of    148 figures hold
+  unchanged                           300 of    300 figures hold
+  unchanged (within 0.0001)           148 of    148 figures hold
+  unchanged (within 0.1)              740 of    740 figures hold
+    FAILS: promotion FS2412C|false baseline_cart_adds: history 423.33, triple 1270.0
+    FAILS: promotion FS2412C|false baseline_purchases: history 191.33, triple 574.0
+    FAILS: promotion FS2412C|true baseline_cart_adds: history 426.33, triple 1279.0
+    FAILS: promotion FS2412C|true baseline_orders: history 153.67, triple 461.0
+    FAILS: promotion FS2412C|true baseline_purchases: history 194.67, triple 584.0
+    FAILS: promotion FS2504C|false baseline_cart_adds: history 343.33, triple 1030.0
+    FAILS: promotion FS2504C|false baseline_purchases: history 164.33, triple 493.0
+    FAILS: promotion FS2504C|true baseline_cart_adds: history 344.67, triple 1034.0
+    FAILS: promotion FS2504C|true baseline_purchases: history 165.67, triple 497.0
+    FAILS: promotion FS2512A|false baseline_views: history 5861.67, triple 17585.0
+    FAILS: promotion FS2512A|true baseline_orders: history 253.33, triple 760.0
+    FAILS: promotion FS2512A|true baseline_purchases: history 362.67, triple 1088.0
+    FAILS: promotion FS2512A|true baseline_views: history 5864.33, triple 17593.0
+    FAILS: promotion FS2604C|false baseline_cart_adds: history 727.67, triple 2183.0
+    FAILS: promotion FS2604C|false baseline_orders: history 250.33, triple 751.0
+    FAILS: promotion FS2604C|false baseline_purchases: history 338.67, triple 1016.0
+    FAILS: promotion FS2604C|false baseline_views: history 5414.33, triple 16243.0
+    FAILS: promotion FS2604C|true baseline_orders: history 252.33, triple 757.0
+    FAILS: promotion FS2606C|false baseline_cart_adds: history 264.67, triple 794.0
+    FAILS: promotion FS2606C|false baseline_orders: history 103.33, triple 310.0
+FAIL  every figure follows its rule (35 do not)
+
+
+1 check(s) did not pass
