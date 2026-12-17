@@ -12,6 +12,8 @@ changes nothing. It answers:
     some tables with versions that were never checked.
   - For each table, the snapshot that was current when the last successful run
     ended: the snapshot to set back to, if needed.
+  - Each table's tags and the snapshots they name: a recovery never drops or
+    moves a tag, so this list must be the same before and after.
 
 The current snapshot comes from the table's history (every time a snapshot was
 made current, including by set_current_snapshot), not from the newest snapshot
@@ -38,7 +40,8 @@ from kloudkart import config, guards, tables as tbl, times
 from kloudkart.reports import Report
 from kloudkart.session import get_spark
 
-CURATED = ("products", "promotions", "events", "order_lines", "rejected")
+CURATED = ("products", "promotions", "events", "order_lines", "rejected", "promotion_performance")
+WIDTH = max(len(name) for name in CURATED)
 STATES = {
     "succeeded": "finished: succeeded",
     "failed": "finished: FAILED",
@@ -111,23 +114,26 @@ def report_tables(report, spark, tables, last_success, running, attention):
     report.line("\n== Curated tables: the snapshot readers see now, and the one current when the last "
                 "successful run ended")
     present = tbl.existing_tables(spark, tables.curated)
-    report.line(f"  {'table':<12} {'snapshots':>9}  {'current snapshot':<20} {'committed (UTC)':<19}  "
+    report.line(f"  {'table':<{WIDTH}} {'snapshots':>9}  {'current snapshot':<20} {'committed (UTC)':<19}  "
                 f"{'operation':<10} {'total rows':>13}  {'at last success':<20}")
     for name in CURATED:
         table = getattr(tables, name)
         if name not in present:
-            report.line(f"  {name:<12} absent")
+            report.line(f"  {name:<{WIDTH}} absent")
             continue
         current = current_snapshot(spark, table)
         if current is None:
-            report.line(f"  {name:<12} {0:>9}  (created, never written)")
+            report.line(f"  {name:<{WIDTH}} {0:>9}  (created, never written)")
             continue
         newest, count = newest_written(spark, table)
         at_success = tbl.snapshot_at(spark, table, last_success) if last_success else None
-        report.line(f"  {name:<12} {count:>9}  {current['snapshot_id']:<20} {current['committed'][:19]}  "
+        report.line(f"  {name:<{WIDTH}} {count:>9}  {current['snapshot_id']:<20} {current['committed'][:19]}  "
                     f"{current['operation']:<10} {int(current['total_records'] or 0):>13,}  {at_success or '-'}")
         if newest != current["snapshot_id"]:
-            report.line(f"  {'':<12} {'':>9}  set back: newer snapshot {newest} exists but readers do not see it")
+            report.line(f"  {'':<{WIDTH}} {'':>9}  set back: newer snapshot {newest} exists but readers do not see it")
+        tags = spark.sql(f"SELECT name, snapshot_id FROM {table}.refs WHERE type = 'TAG' ORDER BY name").collect()
+        if tags:
+            report.line(f"  {'':<{WIDTH}} {'':>9}  tags: " + ", ".join(f"{t['name']} -> {t['snapshot_id']}" for t in tags))
         if last_success is None:
             attention.append(f"{table} has data but no run has ever succeeded")
         elif current["committed"] > last_success and not running:
