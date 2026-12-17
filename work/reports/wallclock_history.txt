@@ -56,3 +56,5 @@
 2026-12-17 10:43:39 UTC | reprocess_month history 2025-12 | step 4c, final month code, default settings, run 2 of 3 | exit 0 | stopwatch 130 s
 2026-12-17 10:45:57 UTC | reprocess_month history 2025-12 | step 4c, final month code, default settings, run 3 of 3 | exit 0 | stopwatch 138 s
 2026-12-17 11:20:40 UTC | rebuild_all history | step 4d, final code, default settings, run 1 of 3 | stopwatch 1095 s
+2026-12-17 11:54:16 UTC | rebuild_all history | step 4d, final code, default settings, run 2 of 3 | stopwatch 1181 s
+2026-12-17 12:13:50 UTC | rebuild_all history | step 4d, final code, default settings, run 3 of 3 | stopwatch 1130 s

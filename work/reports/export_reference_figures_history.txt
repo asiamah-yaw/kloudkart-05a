@@ -1,10 +1,10 @@
 # export_reference_figures on dataset 'history'
-# started 2026-12-17 11:24:00 UTC
+# started 2026-12-17 12:14:12 UTC
 # script and arguments: /home/jovyan/work/jobs/export_reference_figures.py --dataset history
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory
 
-Figures of lake.kk, reconciliation of rebuild run 5dda615db82c44ecad203c70207d063d
+Figures of lake.kk, reconciliation of rebuild run 0f643cb83419403cb7c8725e6c376e11
 
   section                  figures
   events_by_month               24
