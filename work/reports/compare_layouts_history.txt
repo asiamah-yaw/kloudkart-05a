@@ -1,52 +1,50 @@
 # compare_layouts on dataset 'history'
-# started 2026-12-16 14:46:55 UTC
-# script and arguments: /home/jovyan/work/jobs/compare_layouts.py --dataset history --snapshot 1187508625760447804
+# started 2026-12-17 13:56:48 UTC
+# script and arguments: /home/jovyan/work/jobs/compare_layouts.py --dataset history
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory
 
 Month layout (tag pre_m1_month_layout) against the table now, on lake.kk, one Spark session, alternating order
-Settings, the same for both layouts: spark.sql.shuffle.partitions=200; spark.sql.adaptive.enabled=true; spark.sql.adaptive.coalescePartitions.enabled=true; spark.sql.files.maxPartitionBytes=134217728b; spark.sql.files.openCostInBytes=4194304b
+Settings, the same for both layouts: spark.sql.shuffle.partitions=200; spark.sql.adaptive.enabled=true; spark.sql.adaptive.coalescePartitions.enabled=true; spark.sql.adaptive.advisoryPartitionSizeInBytes=67108864b; spark.sql.adaptive.skewJoin.enabled=true; spark.sql.autoBroadcastJoinThreshold=10485760b; spark.sql.files.maxPartitionBytes=134217728b; spark.sql.files.openCostInBytes=4194304b
 No table is cached by Spark; the operating system's file cache is not controlled (the alternating order spreads it over both layouts).
 
-Tag pre_m1_month_layout created on lake.kk.events at snapshot 1187508625760447804
 Tag pre_m1_month_layout: snapshot 1187508625760447804, kept forever
   at the tag, spec 0: 26 files, 1,910.7 MiB, 107,493,310 rows
 PASS  tag pre_m1_month_layout is kept until dropped (no expiry)
 PASS  the tagged version holds month files only
-  now, spec 0: 25 files, 1,813.2 MiB, 102,064,026 rows
-  now, spec 1: 30 files, 79.0 MiB, 5,429,284 rows
-The 'day' side is a MIXED layout: month files and day files.
+  now, spec 1: 730 files, 1,612.6 MiB, 107,493,310 rows
+The 'day' side is the table now.
 
 == 90 days: 2026-07-03 00:00:00 to before 2026-10-01 00:00:00 (UTC); 1 warm-up pair + 6 measured pairs
   pair  side    events s  files  skipped      MiB    rows read  tasks  control s  answer
-  warm-up month      11.01      3       23    291.7   16,352,781      8       3.77  3231e9b6073d
-  warm-up day         5.59     32       23    273.1   16,352,781     22       1.87  3231e9b6073d
-  1     day         6.07     32       23    273.1   16,352,781     22       1.78  3231e9b6073d
-  1     month       5.07      3       23    291.7   16,352,781      8       2.00  3231e9b6073d
-  2     month       4.77      3       23    291.7   16,352,781      8       2.06  3231e9b6073d
-  2     day         5.36     32       23    273.1   16,352,781     22       1.93  3231e9b6073d
-  3     day         6.33     32       23    273.1   16,352,781     22       1.69  3231e9b6073d
-  3     month       4.92      3       23    291.7   16,352,781      8       1.83  3231e9b6073d
-  4     month       5.09      3       23    291.7   16,352,781      8       2.22  3231e9b6073d
-  4     day         5.21     32       23    273.1   16,352,781     22       1.86  3231e9b6073d
-  5     day         6.90     32       23    273.1   16,352,781     22       1.83  3231e9b6073d
-  5     month       4.77      3       23    291.7   16,352,781      8       1.63  3231e9b6073d
-  6     month       5.18      3       23    291.7   16,352,781      8       2.18  3231e9b6073d
-  6     day         6.20     32       23    273.1   16,352,781     22       1.61  3231e9b6073d
+  warm-up month       9.16      3       23    291.7   16,352,781      8       3.15  3231e9b6073d
+  warm-up day         7.13     90      640    242.7   16,035,961     50       1.65  3231e9b6073d
+  1     day         5.29     90      640    242.7   16,035,961     50       1.32  3231e9b6073d
+  1     month       3.86      3       23    291.7   16,352,781      8       1.34  3231e9b6073d
+  2     month       3.85      3       23    291.7   16,352,781      8       1.35  3231e9b6073d
+  2     day         5.06     90      640    242.7   16,035,961     50       1.25  3231e9b6073d
+  3     day         5.01     90      640    242.7   16,035,961     50       1.15  3231e9b6073d
+  3     month       3.59      3       23    291.7   16,352,781      8       1.46  3231e9b6073d
+  4     month       3.70      3       23    291.7   16,352,781      8       1.49  3231e9b6073d
+  4     day         5.54     90      640    242.7   16,035,961     50       1.47  3231e9b6073d
+  5     day         4.03     90      640    242.7   16,035,961     50       0.96  3231e9b6073d
+  5     month       3.13      3       23    291.7   16,352,781      8       0.97  3231e9b6073d
+  6     month       3.46      3       23    291.7   16,352,781      8       1.09  3231e9b6073d
+  6     day         5.73     90      640    242.7   16,035,961     50       1.04  3231e9b6073d
 
   What each layout read (Iceberg's and Spark's own counts):
     month  files chosen 3, skipped 23, 291.7 MiB, rows read 16352781
 PASS  90 days, month: the same files and rows in every measured run
-    day    files chosen 32, skipped 23, 273.1 MiB, rows read 16352781
+    day    files chosen 90, skipped 640, 242.7 MiB, rows read 16035961
 PASS  90 days, day: the same files and rows in every measured run
 
   Seconds, measured pairs only (median, range):
-    events month  5.00 s (4.77 to 5.18)
-    events day    6.14 s (5.21 to 6.90)
-    control (order lines, same query) in the month half 2.03 s (1.63 to 2.22)
-    control (order lines, same query) in the day half 1.81 s (1.61 to 1.93)
-    events, day minus month, per pair: +1.00, +0.59, +1.41, +0.12, +2.13, +1.02; median +1.01 s (range +0.12 to +2.13)
-    control, day half minus month half, per pair: -0.22, -0.14, -0.14, -0.36, +0.20, -0.57; median -0.18 s (range -0.57 to +0.20)
+    events month  3.65 s (3.13 to 3.86)
+    events day    5.17 s (4.03 to 5.73)
+    control (order lines, same query) in the month half 1.35 s (0.97 to 1.49)
+    control (order lines, same query) in the day half 1.20 s (0.96 to 1.47)
+    events, day minus month, per pair: +1.43, +1.21, +1.42, +1.83, +0.90, +2.27; median +1.42 s (range +0.90 to +2.27)
+    control, day half minus month half, per pair: -0.01, -0.11, -0.31, -0.02, -0.01, -0.05; median -0.04 s (range -0.31 to -0.01)
 
   Answer fingerprints seen: 3231e9b6073d400704521b688c2b7596fe7f11b466d6b5eeb1dfad7dd8e71f49
 PASS  90 days: both layouts gave the same answer in all 14 runs
@@ -54,34 +52,34 @@ PASS  90 days: Spark UI metrics read for every run
 
 == 7 days: 2026-09-24 00:00:00 to before 2026-10-01 00:00:00 (UTC); 1 warm-up pair + 6 measured pairs
   pair  side    events s  files  skipped      MiB    rows read  tasks  control s  answer
-  warm-up month       3.51      1       25     97.5    5,430,484      4       1.24  8116537f4e9e
-  warm-up day         1.59      7       48     17.6    1,191,466      6       0.65  8116537f4e9e
-  1     day         0.76      7       48     17.6    1,191,466      6       0.57  8116537f4e9e
-  1     month       2.33      1       25     97.5    5,430,484      4       0.71  8116537f4e9e
-  2     month       1.83      1       25     97.5    5,430,484      4       0.64  8116537f4e9e
-  2     day         2.98      7       48     17.6    1,191,466      6       0.64  8116537f4e9e
-  3     day         0.91      7       48     17.6    1,191,466      6       0.64  8116537f4e9e
-  3     month       1.93      1       25     97.5    5,430,484      4       0.45  8116537f4e9e
-  4     month       1.25      1       25     97.5    5,430,484      4       0.44  8116537f4e9e
-  4     day         0.91      7       48     17.6    1,191,466      6       0.66  8116537f4e9e
-  5     day         1.12      7       48     17.6    1,191,466      6       0.51  8116537f4e9e
-  5     month       1.58      1       25     97.5    5,430,484      4       0.52  8116537f4e9e
-  6     month       2.63      1       25     97.5    5,430,484      4       0.50  8116537f4e9e
-  6     day         0.69      7       48     17.6    1,191,466      6       0.61  8116537f4e9e
+  warm-up month       1.68      1       25     97.5    5,430,484      4       1.13  8116537f4e9e
+  warm-up day         1.08      7      723     18.3    1,191,466      6       0.70  8116537f4e9e
+  1     day         1.31      7      723     18.3    1,191,466      6       0.80  8116537f4e9e
+  1     month       1.50      1       25     97.5    5,430,484      4       0.44  8116537f4e9e
+  2     month       1.34      1       25     97.5    5,430,484      4       0.60  8116537f4e9e
+  2     day         0.67      7      723     18.3    1,191,466      6       0.48  8116537f4e9e
+  3     day         1.03      7      723     18.3    1,191,466      6       0.61  8116537f4e9e
+  3     month       0.99      1       25     97.5    5,430,484      4       0.48  8116537f4e9e
+  4     month       1.08      1       25     97.5    5,430,484      4       0.50  8116537f4e9e
+  4     day         0.70      7      723     18.3    1,191,466      6       0.57  8116537f4e9e
+  5     day         0.85      7      723     18.3    1,191,466      6       0.45  8116537f4e9e
+  5     month       1.15      1       25     97.5    5,430,484      4       0.49  8116537f4e9e
+  6     month       0.99      1       25     97.5    5,430,484      4       0.51  8116537f4e9e
+  6     day         0.78      7      723     18.3    1,191,466      6       0.51  8116537f4e9e
 
   What each layout read (Iceberg's and Spark's own counts):
     month  files chosen 1, skipped 25, 97.5 MiB, rows read 5430484
 PASS  7 days, month: the same files and rows in every measured run
-    day    files chosen 7, skipped 48, 17.6 MiB, rows read 1191466
+    day    files chosen 7, skipped 723, 18.3 MiB, rows read 1191466
 PASS  7 days, day: the same files and rows in every measured run
 
   Seconds, measured pairs only (median, range):
-    events month  1.88 s (1.25 to 2.63)
-    events day    0.91 s (0.69 to 2.98)
-    control (order lines, same query) in the month half 0.51 s (0.44 to 0.71)
-    control (order lines, same query) in the day half 0.62 s (0.51 to 0.66)
-    events, day minus month, per pair: -1.58, +1.15, -1.02, -0.35, -0.46, -1.94; median -0.74 s (range -1.94 to +1.15)
-    control, day half minus month half, per pair: -0.14, -0.01, +0.19, +0.22, -0.01, +0.11; median +0.05 s (range -0.14 to +0.22)
+    events month  1.11 s (0.99 to 1.50)
+    events day    0.82 s (0.67 to 1.31)
+    control (order lines, same query) in the month half 0.49 s (0.44 to 0.60)
+    control (order lines, same query) in the day half 0.54 s (0.45 to 0.80)
+    events, day minus month, per pair: -0.19, -0.66, +0.05, -0.38, -0.29, -0.21; median -0.25 s (range -0.66 to +0.05)
+    control, day half minus month half, per pair: +0.36, -0.11, +0.13, +0.07, -0.03, +0.00; median +0.03 s (range -0.11 to +0.36)
 
   Answer fingerprints seen: 8116537f4e9e1d9331027f401a3b6313eed98f8e251f1faadc0fcc81d1ed2153
 PASS  7 days: both layouts gave the same answer in all 14 runs
