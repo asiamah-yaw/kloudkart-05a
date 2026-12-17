@@ -1,0 +1,31 @@
+# check_raw_contract on dataset 'triple'
+# started 2026-12-17 14:17:37 UTC
+# script and arguments: /home/jovyan/work/checks/check_raw_contract.py --dataset triple
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Raw contract check of /home/jovyan/data/triple
+PASS  clickstream: every Parquet file matches exactly one expected schema
+PASS  CLICKSTREAM_OLD: 90 file(s), all under '/year='
+PASS  CLICKSTREAM_OLD: Spark read 106,014,732 rows; the footers say 106,014,732
+PASS  CLICKSTREAM_OLD: 'year' from the folder name parsed on every row (0 failed)
+PASS  CLICKSTREAM_OLD: 'month' from the folder name parsed on every row (0 failed)
+PASS  CLICKSTREAM_NEW: 27,597 file(s), all under '/ingest_date='
+PASS  CLICKSTREAM_NEW: Spark read 217,755,432 rows; the footers say 217,755,432
+PASS  CLICKSTREAM_NEW: 'ingest_date' from the folder name parsed on every row (0 failed)
+PASS  orders: every Parquet file matches exactly one expected schema
+PASS  ORDERS_V1: 27 file(s), all under '/export_date='
+PASS  ORDERS_V1: Spark read 4,784,316 rows; the footers say 4,784,316
+PASS  ORDERS_V1: 'export_date' from the folder name parsed on every row (0 failed)
+PASS  ORDERS_V2: 48 file(s), all under '/export_date='
+PASS  ORDERS_V2: Spark read 11,146,554 rows; the footers say 11,146,554
+PASS  ORDERS_V2: 'export_date' from the folder name parsed on every row (0 failed)
+PASS  reference: every Parquet file matches exactly one expected schema
+PASS  PRODUCTS: 1 file(s), all under '/reference/'
+PASS  PRODUCTS: Spark read 1,200 rows; the footers say 1,200
+PASS  PROMOTIONS: 74 rows read from 74 data lines
+PASS  PROMOTIONS: 0 lines did not fit the schema
+PASS  CORRECTIONS: 5,673 rows read from 5,673 data lines
+PASS  CORRECTIONS: 0 lines did not fit the schema
+
+All checks passed.

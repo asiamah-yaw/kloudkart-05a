@@ -1,8 +1,8 @@
 """Names and layouts of the curated Iceberg tables, and how to find their snapshots, defined once (DR-08, DR-27, DR-28, DR-29, DR-31, DR-36, DR-37).
 
 The dev copy builds into lake.kk_dev and lake.ops_dev, the full history into
-lake.kk and lake.ops, so building or testing on dev never touches the tables
-Adwoa queries.
+lake.kk and lake.ops, and the triple-volume copy into lake.kk_triple and
+lake.ops_triple, so building or testing never touches the tables Adwoa queries.
 """
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,7 +12,7 @@ from pyspark.sql import functions as F
 from kloudkart import times
 
 CATALOG = "lake"
-_NAMESPACES = {"dev": ("kk_dev", "ops_dev"), "history": ("kk", "ops")}
+_NAMESPACES = {"dev": ("kk_dev", "ops_dev"), "history": ("kk", "ops"), "triple": ("kk_triple", "ops_triple")}
 # Experiment tables (layout experiments, P-18): never the tables Adwoa queries.
 EXPERIMENTS = f"{CATALOG}.exp"
 

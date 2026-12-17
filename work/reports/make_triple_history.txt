@@ -1,0 +1,26 @@
+# make_triple on dataset 'history'
+# started 2026-12-17 14:08:23 UTC
+# script and arguments: /home/jovyan/work/jobs/make_triple.py
+# container limits: 4 CPUs, 6 GiB memory
+
+Triple-volume copy of /home/jovyan/data/history into /home/jovyan/data/triple: 3 copies, ids suffixed in copies 2 and 3
+  copied in 509 s
+
+  Files and footer rows per contract, history and triple:
+    CLICKSTREAM_OLD  files     30 ->     90   rows   35,338,244 ->  106,014,732
+PASS  CLICKSTREAM_OLD: exactly 3 times the history's files and rows
+    CLICKSTREAM_NEW  files  9,199 -> 27,597   rows   72,585,144 ->  217,755,432
+PASS  CLICKSTREAM_NEW: exactly 3 times the history's files and rows
+    ORDERS_V1        files      9 ->     27   rows    1,594,772 ->    4,784,316
+PASS  ORDERS_V1: exactly 3 times the history's files and rows
+    ORDERS_V2        files     16 ->     48   rows    3,715,518 ->   11,146,554
+PASS  ORDERS_V2: exactly 3 times the history's files and rows
+PASS  clickstream: no history id already ends with a copy suffix (0)
+PASS  orders: no history id already ends with a copy suffix (0)
+    corrections      data lines 1,891 -> 5,673
+PASS  corrections: exactly 3 times the history's lines
+PASS  reference/products.parquet: byte-for-byte the history's
+PASS  reference/promotions.csv: byte-for-byte the history's
+
+
+All checks passed
