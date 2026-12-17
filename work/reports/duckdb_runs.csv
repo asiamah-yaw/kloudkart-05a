@@ -2,3 +2,5 @@ started_utc,data,scale,duckdb,memory_limit,outcome,same_figures_as_spark,exit_co
 2026-12-16 12:00:16,dev,0.02,1.5.6,1.5GB,finished,yes,0,0,23.0,1486.0,1456.5,1387.8,0.0,67.8,78.1,Report saved to /home/jovyan/work/reports/duckdb_rebuild_scale_0.02.txt
 2026-12-16 12:02:33,history,1,1.5.6,1.5GB,finished,yes,0,0,359.1,2048.0,1971.5,1919.5,3333.4,3025.0,6363.8,Report saved to /home/jovyan/work/reports/duckdb_rebuild_scale_1.txt
 2026-12-16 12:33:08,history,1,1.5.6,1.5GB,finished,yes,0,0,333.8,2048.0,1961.3,1890.9,3280.2,3037.3,6327.5,Report saved to /home/jovyan/work/reports/duckdb_rebuild_scale_1.txt
+2026-12-17 16:02:03,triple,3,1.5.6,1.5GB,failed (exit code 1),no,1,0,49.1,2048.0,1645.3,1589.0,3693.1,5.4,3730.1,See also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads
+2026-12-17 16:02:54,triple,3,1.5.6,1.5GB,failed (exit code 1),no,1,0,49.1,2048.0,1660.0,1585.7,3621.7,5.4,3665.4,See also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads
