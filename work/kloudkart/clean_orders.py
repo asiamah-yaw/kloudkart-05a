@@ -5,6 +5,11 @@ reprocess clean the same way (DR-30). Decisions applied, in order: DR-21
 customer_id as a number; DR-18 the newest export of each line wins; DR-20 app
 order times corrected from their purchase events; DR-23 the two-year window;
 DR-24 status_settled; DR-25 is_bulk_account.
+
+reuse=True keeps the ranked lines and the time-corrected lines once computed
+(localCheckpoint), so the curated rows and the rejected rows are both taken
+from one computation instead of Spark running it once for each (E-054). The
+one-month reprocess uses it; the full rebuild does not.
 """
 from pyspark.sql import Window
 from pyspark.sql import functions as F
@@ -52,13 +57,15 @@ def purchase_times(events):
             .groupBy("order_id").agg(F.min("event_ts").alias("purchase_ts")))
 
 
-def clean(v1, v2, events, run_id):
+def clean(v1, v2, events, run_id, reuse=False):
     """(curated order lines, rejected rows) from the two raw order versions and the curated events."""
     lines = unify(v1, v2)
 
     # DR-18: when a line is in more than one export, the newest export wins.
     newest_first = Window.partitionBy("order_id", "line_no").orderBy(F.desc("exported_at"), F.desc("source_file"))
     ranked = lines.withColumn("_copy", F.row_number().over(newest_first))
+    if reuse:
+        ranked = ranked.localCheckpoint()
     superseded = ranked.filter(F.col("_copy") > 1)
     kept = ranked.filter(F.col("_copy") == 1).drop("_copy")
 
@@ -72,6 +79,8 @@ def clean(v1, v2, events, run_id):
                                        F.col("order_ts_recorded") - F.expr(f"INTERVAL {rules.APP_SHIFT_HOURS} HOURS"))
                     .otherwise(F.col("order_ts_recorded")))
     )
+    if reuse:
+        timed = timed.localCheckpoint()
 
     # DR-23: the two years, on the corrected (real) order time.
     start = F.lit(rules.WINDOW_START).cast("timestamp")

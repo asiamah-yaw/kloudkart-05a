@@ -19,6 +19,12 @@ What is read, and why:
     each corrected line with Finance's reason (DR-37); a correction without a
     reason stops the run.
 
+Each is computed once: the raw events read and the de-duplicated events and
+order lines are kept once computed (localCheckpoint; reuse=True in the
+cleaning functions), so the write, the counts and the comparison of rejected
+rows read the same result instead of Spark recomputing it from the raw files
+for each (E-054).
+
 Not rewritten: the rejected-rows table and ops.reconciliation, which belong to
 the full rebuild. The month's rejected rows are counted by reason and compared
 with the rejected table. check_month_equals_rebuild.py then proves the month
@@ -41,7 +47,7 @@ from functools import reduce  # noqa: E402
 
 from pyspark.sql import functions as F  # noqa: E402
 
-from kloudkart import clean_events, clean_orders, config, corrections, raw, rules, tables as tbl, times  # noqa: E402
+from kloudkart import clean_events, clean_orders, config, corrections, raw, rules, spark_metrics, tables as tbl, times  # noqa: E402
 from kloudkart.reports import Report, number  # noqa: E402
 from kloudkart.runlog import Run, ensure_tables  # noqa: E402
 from kloudkart.session import get_spark  # noqa: E402
@@ -85,8 +91,8 @@ def reprocess_events(report, spark, root, tables, run, start, end):
     parts = [convert(clicks[name]) for name, convert in (("CLICKSTREAM_OLD", clean_events.from_old),
                                                          ("CLICKSTREAM_NEW", clean_events.from_new))
              if name in clicks]
-    events_in = reduce(lambda a, b: a.unionByName(b), parts)
-    curated, rejected = clean_events.clean_rows(events_in, run.run_id)
+    events_in = reduce(lambda a, b: a.unionByName(b), parts).localCheckpoint()
+    curated, rejected = clean_events.clean_rows(events_in, run.run_id, reuse=True)
     curated.filter(times.in_range("event_ts", start, end)).writeTo(tables.events).overwrite(
         times.in_range("event_ts", start, end))
     number(report, f"events: raw rows read from the folders that can hold the month ({', '.join(sorted(clicks))})",
@@ -103,7 +109,8 @@ def reprocess_order_lines(report, spark, root, tables, run, start, end):
     orders = raw.read_orders(spark, root)
     day = timedelta(days=1)
     nearby_events = spark.table(tables.events).filter(times.in_range("event_ts", start - day, end + day))
-    curated, rejected = clean_orders.clean(orders["ORDERS_V1"], orders["ORDERS_V2"], nearby_events, run.run_id)
+    curated, rejected = clean_orders.clean(orders["ORDERS_V1"], orders["ORDERS_V2"], nearby_events, run.run_id,
+                                           reuse=True)
     month_lines = curated.filter(times.in_range("order_ts", start, end))
     finance = raw.strict(raw.read_corrections(spark, root), corrections.SOURCE_FILE)
     applicable, _ = corrections.prepare(finance, month_lines, run.run_id)
@@ -152,6 +159,7 @@ def main():
     with Report(f"reprocess_month_{args.month}", args.dataset, spark.version) as report:
         report.line(f"Reprocess of {args.month} ({start:%Y-%m-%d} to before {end:%Y-%m-%d}, UTC) "
                     f"from {root} into {tables.curated} (run {run.run_id})")
+        report.line(f"Settings: {spark_metrics.settings_text(spark)}")
         run.start()
         try:
             same = []
@@ -168,6 +176,7 @@ def main():
         report.line(f"\nRun {run.run_id} succeeded. Total including Spark start-up: {total:.0f} s "
                     f"(target under {TARGET_SECONDS} s: {'met' if total < TARGET_SECONDS else 'NOT met'})")
         report.line(f"Rejected rows of the month match the rejected table: {'yes' if all(same) else 'NO'}")
+        spark_metrics.report_stages(report, spark)
     spark.stop()
     sys.exit(0 if all(same) else 1)
 

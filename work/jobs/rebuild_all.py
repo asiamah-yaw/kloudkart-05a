@@ -17,20 +17,29 @@ rows = curated (or applied) rows + rejected rows. Counts go to
 ops.reconciliation; the run is logged in ops.run_log ("started", then
 "succeeded" or "failed").
 
+The report states the Spark settings used, the time including Spark's
+start-up against the 20-minute target, and the stages with the most task
+time with their task-time spread (kloudkart/spark_metrics.py).
+
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/jobs/rebuild_all.py --dataset dev
 Output is also saved to work/reports/rebuild_all_<dataset>.txt.
 """
-import argparse
-import sys
 import time
 
-from pyspark.sql import functions as F
+PROCESS_STARTED = time.monotonic()  # before Spark starts, so the total includes start-up
 
-from kloudkart import clean_events, clean_orders, config, corrections, raw, rejects, tables as tbl
-from kloudkart.reports import Report, number
-from kloudkart.runlog import Run, ensure_tables
-from kloudkart.session import get_spark
+import argparse  # noqa: E402  (after the clock starts, on purpose)
+import sys  # noqa: E402
+
+from pyspark.sql import functions as F  # noqa: E402
+
+from kloudkart import clean_events, clean_orders, config, corrections, raw, rejects, spark_metrics, tables as tbl  # noqa: E402
+from kloudkart.reports import Report, number  # noqa: E402
+from kloudkart.runlog import Run, ensure_tables  # noqa: E402
+from kloudkart.session import get_spark  # noqa: E402
+
+TARGET_SECONDS = 1200  # the brief: a full rebuild in under 20 minutes
 
 
 def record_rejected(spark, tables, run, source):
@@ -160,6 +169,7 @@ def main():
 
     with Report("rebuild_all", args.dataset, spark.version) as report:
         report.line(f"Rebuild of {root} into {tables.curated} (run {run.run_id})")
+        report.line(f"Settings: {spark_metrics.settings_text(spark)}")
         run.start()
         started = time.monotonic()
         try:
@@ -175,7 +185,11 @@ def main():
         except Exception as error:
             run.fail(error)
             raise
-        report.line(f"\nRun {run.run_id} succeeded in {time.monotonic() - started:.0f} s")
+        total = time.monotonic() - PROCESS_STARTED
+        report.line(f"\nRun {run.run_id} succeeded in {time.monotonic() - started:.0f} s; total including Spark "
+                    f"start-up: {total:.0f} s (target under {TARGET_SECONDS} s: "
+                    f"{'met' if total < TARGET_SECONDS else 'NOT met'}; the command's stopwatch time is the headline)")
+        spark_metrics.report_stages(report, spark)
 
     spark.stop()
 

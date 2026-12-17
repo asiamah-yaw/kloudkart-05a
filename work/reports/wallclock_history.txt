@@ -38,3 +38,5 @@
 2026-12-16 15:35:21 UTC  check_month_equals_rebuild history 2026-03  exit 0  138 s
 2026-12-16 15:37:39 UTC  check_curated history  exit 0  175 s
 2026-12-16 15:40:34 UTC  check_same_as_tag history order_lines (tag before rebuild)  exit 0  14 s
+2026-12-17 07:51:29 UTC | reprocess_month history 2025-08 (step 4b, default settings) | stopwatch 247 s
+2026-12-17 09:00:37 UTC | reprocess_month history 2025-08 (option A: computed once, default settings) | stopwatch 203 s

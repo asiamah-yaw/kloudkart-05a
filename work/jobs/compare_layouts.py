@@ -49,17 +49,6 @@ TAG = "pre_m1_month_layout"
 MONTH_SPEC = 0  # the spec id of the month layout (DR-27), the table's first
 PAIRS = 6  # measured pairs, after one warm-up pair
 MIB = 2 ** 20
-SETTINGS = ("spark.sql.shuffle.partitions", "spark.sql.adaptive.enabled",
-            "spark.sql.adaptive.coalescePartitions.enabled", "spark.sql.files.maxPartitionBytes",
-            "spark.sql.files.openCostInBytes")
-
-
-def setting(spark, key):
-    """A Spark setting's value now, or 'not set'. No default is passed to conf.get: Spark checks a default against the setting's type."""
-    try:
-        return spark.conf.get(key)
-    except Exception:
-        return "not set"
 
 
 def fingerprint(answer):
@@ -186,7 +175,7 @@ def main():
         report.line(f"Month layout (tag {TAG}) against the table now, on {tables.curated}, "
                     f"one Spark session, alternating order")
         report.line("Settings, the same for both layouts: " +
-                    "; ".join(f"{key}={setting(spark, key)}" for key in SETTINGS))
+                    spark_metrics.settings_text(spark))
         report.line("No table is cached by Spark; the operating system's file cache is not controlled "
                     "(the alternating order spreads it over both layouts).\n")
         checks = Checklist(report)

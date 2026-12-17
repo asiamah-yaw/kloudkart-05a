@@ -1,5 +1,5 @@
 # table_state on dataset 'history'
-# started 2026-12-16 23:20:40 UTC
+# started 2026-12-17 09:06:33 UTC
 # script and arguments: /home/jovyan/work/tools/table_state.py --dataset history
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory
@@ -11,22 +11,25 @@ State of lake.kk and lake.ops (read only: nothing is changed)
 
 == Recent runs (ops.run_log), newest first
   run_id                            job           started (UTC)           took  state
+  bfe1c06be963417790ee1d6a14af2b65  reprocess     2026-12-17 08:57:26    187 s  finished: succeeded
+  274dad3d64be4fe8bb72698a813fdced  reprocess     2026-12-17 07:47:33    233 s  finished: succeeded
   c18eaa9d8b6841a3a866bc1b6dbed69f  maintain_tables  2026-12-16 23:09:13    106 s  finished: succeeded
   8e016ca619e14440b3841a195858550d  reprocess     2026-12-16 15:32:20    179 s  finished: succeeded
   bbab1183945e4a19a7ec998b5e3721ca  add_correction_reason  2026-12-16 15:30:41     47 s  finished: succeeded
-  1f87c4becb2a4b5baf897226d0cd8fcb  reprocess     2026-12-16 13:23:38    386 s  finished: succeeded
-  4ed96a99510244b78e94a8e5550f2a5e  rebuild_all   2026-12-16 11:29:41   1193 s  finished: succeeded
-  (4 older run(s) not shown; --runs N shows more)
+  (6 older run(s) not shown; --runs N shows more)
 
-Last successful run ended: 2026-12-16 23:10:59 UTC
+Last successful run ended: 2026-12-17 09:00:33 UTC
 
 == Curated tables: the snapshot readers see now, and the one current when the last successful run ended
-  table        snapshots  current snapshot     committed (UTC)      operation     total rows  at last success     
-  products             2  1252490861821670887  2026-12-16 11:29:48  overwrite          1,200  1252490861821670887
-  promotions           2  3881122680025466978  2026-12-16 11:29:48  overwrite             74  3881122680025466978
-  events               7  5489510996537323061  2026-12-16 22:16:59  replace      107,493,310  5489510996537323061
-  order_lines          9  151317179270770157   2026-12-16 15:34:18  overwrite      5,089,479  151317179270770157
-  rejected             6  3816865493042703638  2026-12-16 11:49:31  overwrite        650,896  3816865493042703638
+  table                 snapshots  current snapshot     committed (UTC)      operation     total rows  at last success     
+  products                      2  1252490861821670887  2026-12-16 11:29:48  overwrite          1,200  1252490861821670887
+  promotions                    2  3881122680025466978  2026-12-16 11:29:48  overwrite             74  3881122680025466978
+  events                        9  5716751112038955207  2026-12-17 08:59:08  overwrite    107,493,310  5716751112038955207
+                                   tags: pre_m1_month_layout -> 1187508625760447804, pre_maintenance -> 180145377441878376
+  order_lines                  11  1856819274022267592  2026-12-17 09:00:19  overwrite      5,089,479  1856819274022267592
+                                   tags: before_corrections_2031813884942946252 -> 2031813884942946252, m2_before_rebuild -> 151317179270770157, pre_m2_correction_reason -> 932217557208018151, pre_maintenance -> 151317179270770157
+  rejected                      6  3816865493042703638  2026-12-16 11:49:31  overwrite        650,896  3816865493042703638
+  promotion_performance         1  3304985183381228585  2026-12-16 07:39:39  overwrite            148  3304985183381228585
 
 == Verdict
   Every recent run finished, and readers see no table version written after the last successful run.

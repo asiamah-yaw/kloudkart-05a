@@ -4,6 +4,12 @@ Pure transforms: nothing here reads or writes a table, so the full rebuild and
 the one-month reprocess run exactly the same cleaning (DR-30). Decisions
 applied, in order: DR-21 one vocabulary, DR-22 guests null, DR-23 the
 two-year window, DR-19 one row per event_id (the first copy to arrive kept).
+
+reuse=True keeps the ranked events once computed (localCheckpoint), so the
+curated rows and the rejected rows are both taken from one de-duplication
+instead of Spark running it once for each (E-054). The one-month reprocess
+uses it; the full rebuild does not (its rejected rows are counted back from
+the table it writes).
 """
 from pyspark.sql import Window
 from pyspark.sql import functions as F
@@ -59,7 +65,7 @@ def from_new(new):
     )
 
 
-def clean_rows(events, run_id):
+def clean_rows(events, run_id, reuse=False):
     """(curated events, rejected rows) from events already in the curated layout (from_old, from_new)."""
     start = F.lit(rules.WINDOW_START).cast("timestamp")
     end = F.lit(rules.WINDOW_END).cast("timestamp")
@@ -68,6 +74,8 @@ def clean_rows(events, run_id):
     # same input always keeps the same copy.
     first_to_arrive = Window.partitionBy("event_id").orderBy("arrived_on", "source_folder", "source_file")
     ranked = events.filter(inside).withColumn("_copy", F.row_number().over(first_to_arrive))
+    if reuse:
+        ranked = ranked.localCheckpoint()
     curated = ranked.filter(F.col("_copy") == 1).select(*COLUMNS)
     rejected = (
         rejects.rows(events.filter(~inside), SOURCE, "outside_window", F.col("event_id"), run_id, COLUMNS)
