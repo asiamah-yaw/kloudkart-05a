@@ -1,0 +1,113 @@
+# task_list on dataset 'triple'
+# started 2026-12-17 17:19:00 UTC
+# script and arguments: /home/jovyan/work/tools/task_list.py --since 2026-12-17T14:20 --until 2026-12-17T15:20 --label triple
+# container limits: 4 CPUs, 6 GiB memory
+
+History server http://spark-history:18080/api/v1: 297 finished applications held
+  local-1797517450880  rebuild_all  started 2026-12-17T14:24:09.213GMT  3,282 s
+
+== local-1797517450880 (started 2026-12-17T14:24:09.213GMT): the stages that read 899.0 MiB of raw events
+
+  stage 27 ($anonfun$withThreadLocalCaptured$2 at CompletableFuture.java): 908 tasks in the stage, 908 successful tasks read from the task list; input 899.0 MiB
+    wall time 907.1 s; summed task time 3,628.5 s, over 4 cores 907.1 s; median task 0.51 s, 43,112 rows
+    tasks reading at least 100 times the median task's rows: 24 (the history has 30 old-format files)
+    rank correlation of run time with rows read: 0.66; with bytes read: 0.52
+    the 10 slowest tasks:  seconds        rows   MiB read  rows / median  spill MiB  started at  ended at (s into the stage)
+                            74.53   5,017,115        0.0            116    1,198.1         0.0      74.5
+                            72.88   4,901,455        0.0            114    1,196.1         0.0      72.9
+                            72.72   5,306,475        0.0            123    1,208.1         0.0      72.7
+                            72.39   4,914,159        0.0            114    1,196.9         0.0      72.4
+                            59.49   5,059,855        5.1            117    1,147.0       267.2     326.7
+                            56.22   4,294,317        6.4            100    1,154.8       307.9     364.2
+                            54.22   3,935,153        6.9             91    1,163.4       363.4     417.6
+                            54.09   4,202,372        7.1             97    1,170.3       309.3     363.4
+                            53.55   5,394,949        0.0            125    1,213.5       213.7     267.2
+                            52.24   3,930,928        7.0             91    1,139.2       320.9     373.1
+
+  stage 33 ($anonfun$withThreadLocalCaptured$2 at CompletableFuture.java): 908 tasks in the stage, 908 successful tasks read from the task list; input 899.0 MiB
+    wall time 507.7 s; summed task time 2,030.9 s, over 4 cores 507.7 s; median task 0.39 s, 43,112 rows
+    tasks reading at least 100 times the median task's rows: 24 (the history has 30 old-format files)
+    rank correlation of run time with rows read: 0.61; with bytes read: 0.47
+    the 10 slowest tasks:  seconds        rows   MiB read  rows / median  spill MiB  started at  ended at (s into the stage)
+                            42.15   5,306,475        0.0            123        0.0         0.0      42.1
+                            40.33   5,017,115        0.0            116        0.0         0.0      40.3
+                            38.41   4,914,159        0.0            114        0.0         0.0      38.4
+                            38.34   4,901,455        0.0            114        0.0         0.0      38.3
+                            35.78   4,850,455        0.0            113        0.0        38.3      74.1
+                            35.36   4,758,011        0.0            110        0.0        38.4      73.8
+                            34.74   5,394,949        0.0            125        0.0       132.6     167.4
+                            32.98   4,711,590        0.0            109        0.0        40.3      73.3
+                            32.72   4,753,058        0.0            110        0.0        42.1      74.9
+                            31.35   4,720,519        0.0            109        0.0       160.8     192.1
+
+  stages reading shuffle data (data skew if the largest read is over 5 times the median and that task runs over 10% of the stage's wall time):
+    stage   4:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.1 s of a 0.1 s stage (99%) -> even enough
+    stage   7:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (90%) -> even enough
+    stage  11:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (96%) -> even enough
+    stage  14:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage  18:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (91%) -> even enough
+    stage  23:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (91%) -> even enough
+    stage  26:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.1 s of a 0.1 s stage (100%) -> even enough
+    stage  29:  200 tasks, largest read 118.4 MiB, median 118.2 MiB, ratio 1.0; that task 9.9 s of a 577.2 s stage (2%) -> even enough
+    stage  32:   85 tasks, largest read 434.5 MiB, median 300.0 MiB, ratio 1.4; that task 26.0 s of a 566.5 s stage (5%) -> even enough
+    stage  35: 1108 tasks, largest read 116.1 MiB, median 0.0 MiB, ratio 121,768,721.0; that task 5.8 s of a 300.2 s stage (2%) -> even enough
+    stage  38:    1 tasks, largest read 106.7 MiB, median 106.7 MiB, ratio 1.0; that task 4.9 s of a 4.9 s stage (100%) -> even enough
+    stage  41:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (89%) -> even enough
+    stage  44:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (96%) -> even enough
+    stage  48:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage  51:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (75%) -> even enough
+    stage  55:   12 tasks, largest read 60.7 MiB, median 60.5 MiB, ratio 1.0; that task 6.6 s of a 21.5 s stage (31%) -> even enough
+    stage  59:   16 tasks, largest read 56.6 MiB, median 56.5 MiB, ratio 1.0; that task 8.4 s of a 35.9 s stage (23%) -> even enough
+    stage  64:    5 tasks, largest read 162.6 MiB, median 148.6 MiB, ratio 1.1; that task 30.0 s of a 32.3 s stage (93%) -> even enough
+    stage  69:   12 tasks, largest read 60.7 MiB, median 60.5 MiB, ratio 1.0; that task 6.2 s of a 18.9 s stage (33%) -> even enough
+    stage  74:   28 tasks, largest read 59.0 MiB, median 56.5 MiB, ratio 1.0; that task 3.8 s of a 33.8 s stage (11%) -> even enough
+    stage  80:    1 tasks, largest read 42.9 MiB, median 42.9 MiB, ratio 1.0; that task 1.7 s of a 1.7 s stage (100%) -> even enough
+    stage  83:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage  86:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage  89:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage  93:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage  96:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage 101:    4 tasks, largest read 40.1 MiB, median 39.3 MiB, ratio 1.0; that task 6.9 s of a 6.9 s stage (100%) -> even enough
+    stage 108:    5 tasks, largest read 40.1 MiB, median 39.3 MiB, ratio 1.0; that task 6.6 s of a 6.7 s stage (98%) -> even enough
+    stage 111:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage 114:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage 118:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage 123:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage 126:    1 tasks, largest read 33.7 MiB, median 33.7 MiB, ratio 1.0; that task 2.2 s of a 2.2 s stage (100%) -> even enough
+    stage 130:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (93%) -> even enough
+    stage 134:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage 138:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (75%) -> even enough
+    stage 141:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+    stage 144:    1 tasks, largest read 0.0 MiB, median 0.0 MiB, ratio 1.0; that task 0.0 s of a 0.0 s stage (100%) -> even enough
+
+== Old-format raw files (year=/month= folders): row groups, codec, rows, size
+  year=2024/month=09/part-00000.parquet: 1 row group(s), SNAPPY, 10 rows, 0.0 MiB
+  year=2024/month=10/part-00000.parquet: 2 row group(s), SNAPPY, 1,583,180 rows, 31.0 MiB
+  year=2024/month=10/part-00001.parquet: 2 row group(s), SNAPPY, 1,538,831 rows, 30.0 MiB
+  year=2024/month=10/part-00002.parquet: 1 row group(s), SNAPPY, 87,881 rows, 1.8 MiB
+  year=2024/month=11/part-00000.parquet: 2 row group(s), SNAPPY, 1,561,408 rows, 30.6 MiB
+  year=2024/month=11/part-00001.parquet: 2 row group(s), SNAPPY, 1,768,825 rows, 34.7 MiB
+  year=2024/month=11/part-00002.parquet: 1 row group(s), SNAPPY, 103,919 rows, 2.1 MiB
+  year=2024/month=12/part-00000.parquet: 2 row group(s), SNAPPY, 1,524,686 rows, 29.9 MiB
+  year=2024/month=12/part-00001.parquet: 2 row group(s), SNAPPY, 1,586,991 rows, 30.9 MiB
+  year=2024/month=12/part-00002.parquet: 2 row group(s), SNAPPY, 1,620,271 rows, 31.6 MiB
+  year=2024/month=12/part-00003.parquet: 1 row group(s), SNAPPY, 279,889 rows, 5.4 MiB
+  year=2025/month=01/part-00000.parquet: 2 row group(s), SNAPPY, 1,571,112 rows, 31.0 MiB
+  year=2025/month=01/part-00001.parquet: 2 row group(s), SNAPPY, 1,550,370 rows, 30.4 MiB
+  year=2025/month=01/part-00002.parquet: 1 row group(s), SNAPPY, 207,660 rows, 4.0 MiB
+  year=2025/month=02/part-00000.parquet: 2 row group(s), SNAPPY, 1,615,787 rows, 32.1 MiB
+  year=2025/month=02/part-00001.parquet: 2 row group(s), SNAPPY, 1,590,287 rows, 31.4 MiB
+  year=2025/month=02/part-00002.parquet: 1 row group(s), SNAPPY, 106,890 rows, 2.1 MiB
+  year=2025/month=03/part-00000.parquet: 2 row group(s), SNAPPY, 1,543,511 rows, 30.4 MiB
+  year=2025/month=03/part-00001.parquet: 2 row group(s), SNAPPY, 1,552,242 rows, 30.5 MiB
+  year=2025/month=03/part-00002.parquet: 1 row group(s), SNAPPY, 653,544 rows, 12.6 MiB
+  year=2025/month=04/part-00000.parquet: 2 row group(s), SNAPPY, 1,669,881 rows, 32.7 MiB
+  year=2025/month=04/part-00001.parquet: 2 row group(s), SNAPPY, 1,506,652 rows, 29.7 MiB
+  year=2025/month=04/part-00002.parquet: 1 row group(s), SNAPPY, 560,069 rows, 10.8 MiB
+  year=2025/month=05/part-00000.parquet: 2 row group(s), SNAPPY, 1,564,205 rows, 30.9 MiB
+  year=2025/month=05/part-00001.parquet: 2 row group(s), SNAPPY, 1,584,939 rows, 30.6 MiB
+  year=2025/month=05/part-00002.parquet: 1 row group(s), SNAPPY, 824,780 rows, 16.1 MiB
+  year=2025/month=06/part-00000.parquet: 2 row group(s), SNAPPY, 1,530,980 rows, 30.4 MiB
+  year=2025/month=06/part-00001.parquet: 2 row group(s), SNAPPY, 1,570,022 rows, 30.4 MiB
+  year=2025/month=06/part-00002.parquet: 1 row group(s), SNAPPY, 805,805 rows, 15.6 MiB
+  year=2025/month=07/part-00000.parquet: 2 row group(s), SNAPPY, 1,673,617 rows, 32.8 MiB
