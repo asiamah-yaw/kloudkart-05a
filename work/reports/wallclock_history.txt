@@ -52,3 +52,6 @@
 2026-12-17 10:10:58 UTC | reprocess_month history 2025-08 | tuning row 3 (order lines near the month), run 1 of 3 | stopwatch 142 s
 2026-12-17 10:13:25 UTC | reprocess_month history 2025-08 | tuning row 3 (order lines near the month), run 2 of 3 | stopwatch 147 s
 2026-12-17 10:15:50 UTC | reprocess_month history 2025-08 | tuning row 3 (order lines near the month), run 3 of 3 | stopwatch 145 s
+2026-12-17 10:41:29 UTC | reprocess_month history 2025-12 | step 4c, final month code, default settings, run 1 of 3 | exit 0 | stopwatch 123 s
+2026-12-17 10:43:39 UTC | reprocess_month history 2025-12 | step 4c, final month code, default settings, run 2 of 3 | exit 0 | stopwatch 130 s
+2026-12-17 10:45:57 UTC | reprocess_month history 2025-12 | step 4c, final month code, default settings, run 3 of 3 | exit 0 | stopwatch 138 s
