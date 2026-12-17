@@ -1,0 +1,79 @@
+# measure_duckdb on dataset 'scale_0.02'
+# started 2026-12-17 16:12:51 UTC
+# script and arguments: /home/jovyan/work/jobs/measure_duckdb.py --data dev --reference dev --threads 1
+# container limits: 2 CPUs, 2 GiB memory
+
+DuckDB 1.5.6 job /home/jovyan/work/jobs/duckdb_rebuild.py on /home/jovyan/data/dev, compared with figures_spark_dev.csv
+memory.max 2,048 MiB; memory.swap.max 0; memory.high max; DuckDB memory_limit 1.5GB, threads 1; samples every 1 s; stopped after 120 min if still running
+
+What the job printed (seconds since it started):
+  [     1.4 s] # duckdb_rebuild on dataset 'scale_0.02'
+  [     1.4 s] # started 2026-12-17 16:12:53 UTC
+  [     1.4 s] # script and arguments: /home/jovyan/work/jobs/duckdb_rebuild.py --data dev --reference dev --memory-limit 1.5GB --threads 1
+  [     1.4 s] # container limits: 2 CPUs, 2 GiB memory
+  [     1.4 s] 
+  [     1.4 s] # DuckDB 1.5.6, installed with: docker compose --profile baseline run --rm --entrypoint pip pandas install --target /home/jovyan/work/.deps/duckdb-1.5.6 duckdb==1.5.6
+  [     1.4 s] # 1.5.6 rather than 2.0.x: 2.0.0 came out on 2026-10-21 and its migration guide advises waiting for patch releases for mission-critical workloads; 1.5 is supported until March 2027 (https://duckdb.org/docs/2.0/operations_manual/migration)
+  [     1.4 s] # memory_limit 1.5GB, threads 1, preserve_insertion_order false, spill folder /tmp/duckdb_spill, database /tmp/duckdb_work
+  [     1.4 s] 
+  [     1.4 s] DuckDB rebuild of /home/jovyan/data/dev
+  [     1.4 s] 
+  [     1.4 s] == Stages
+  [     4.7 s]   stage contract check            3.2 s
+  [     4.7 s]   stage reference                 0.1 s
+  [    23.1 s]   stage events                   18.4 s
+  [    24.2 s]   stage order lines               1.1 s
+  [    24.2 s]   stage corrections               0.1 s
+  [    24.5 s]   stage promotion figures         0.3 s
+  [    24.8 s]   stage month figures             0.3 s
+  [    24.8 s] 
+  [    24.8 s] == Reconciliation (raw = curated + rejected, per source)
+  [    24.8 s]   source         measure    reason                                 rows
+  [    24.8 s]   products       raw                                              1,200
+  [    24.8 s]   products       curated                                          1,200
+  [    24.8 s]   promotions     raw                                                 74
+  [    24.8 s]   promotions     curated                                             74
+  [    24.8 s]   events         raw                                          2,165,073
+  [    24.8 s]   events         curated                                      2,156,785
+  [    24.8 s]   events         rejected   duplicate_event                       8,242
+  [    24.8 s]   events         rejected   outside_window                           46
+  [    24.8 s]   order_lines    raw                                            106,023
+  [    24.8 s]   order_lines    curated                                        101,727
+  [    24.8 s]   order_lines    rejected   superseded_by_newer_export            4,296
+  [    24.8 s]   corrections    raw                                                 35
+  [    24.8 s]   corrections    curated                                             28
+  [    24.8 s]   corrections    rejected   duplicate_correction                      2
+  [    24.8 s]   corrections    rejected   correction_order_not_found                5
+  [    24.8 s] 
+  [    24.8 s] 3,717 figures written to /home/jovyan/work/reports/figures_duckdb_scale_0.02.csv
+  [    24.9 s] Total including Python start-up and imports: 24.8 s
+  [    24.9 s] Database file: 64.0 MiB
+  [    25.6 s] 
+  [    25.6 s] == Compared with the Spark pipeline's figures (figures_spark_dev.csv)
+  [    25.6 s]   figures that match: 3,717; that differ: 0
+  [    25.6 s]   SAME FIGURES AS SPARK
+  [    25.6 s] 
+  [    25.6 s] Report saved to /home/jovyan/work/reports/duckdb_rebuild_scale_0.02.txt
+
+== How it ended
+  outcome                         finished
+  exit code                       0 (a shell shows a kill by signal 9 as 137)
+  out-of-memory kills             0 (memory.events oom_kill)
+  time                            26.0 s while the machine ran (paused 0 s)
+  last line it printed            Report saved to /home/jovyan/work/reports/duckdb_rebuild_scale_0.02.txt
+
+== Memory (MiB; the container limit is 2,048 MiB with no swap)
+  its peak memory (ru_maxrss)     1,301.1  (memory its process really held)
+  highest anon sampled            1,233.2  (file cache at that moment 85.0)
+  memory.peak (container)         1,351.2  (anon + file cache + kernel, highest ever)
+  last sample before the end      at 25.0 s: memory 1,202.0, anon 1,082.6, file 109.8, its VmRSS 1153.1, its VmHWM 1301.1
+  File cache is given back when memory runs short; anon is not. A kill means anon could no
+  longer fit, so its peak memory and anon explain a kill, and memory.peak alone does not.
+
+== Disk used instead of memory (sampled every second)
+  spill folder, highest size      0.0 MiB  (/tmp/duckdb_spill)
+  database file, highest size     65.5 MiB  (/tmp/duckdb_work)
+  bytes written to storage        75.8 MiB  (at the last sample)
+  figures equal to Spark's        yes
+
+Row added to /home/jovyan/work/reports/duckdb_runs.csv

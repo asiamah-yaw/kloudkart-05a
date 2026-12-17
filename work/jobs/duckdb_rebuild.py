@@ -60,6 +60,7 @@ def main():
     parser.add_argument("--reference", choices=sorted(config.DATASETS),
                         help="compare with work/reports/figures_spark_<reference>.csv")
     parser.add_argument("--memory-limit", default="1.5GB", help="DuckDB memory_limit (default 1.5GB)")
+    parser.add_argument("--threads", type=int, default=engine.THREADS, help=f"DuckDB threads (default {engine.THREADS})")
     args = parser.parse_args()
 
     root = config.DATA_ROOT / args.data
@@ -72,11 +73,11 @@ def main():
         folder.mkdir(parents=True)
 
     with Report("duckdb_rebuild", label) as report:
-        for line in engine.describe(args.memory_limit):
+        for line in engine.describe(args.memory_limit, args.threads):
             report.line(line)
         report.line(f"\nDuckDB rebuild of {root}")
         con = duckdb.connect(str(engine.WORK_DIR / "kloudkart.duckdb"))
-        for setting in engine.settings(args.memory_limit):
+        for setting in engine.settings(args.memory_limit, args.threads):
             con.execute(setting)
 
         def timed(name, action, *more):

@@ -30,7 +30,7 @@ from single_machine import engine
 
 JOB = "/home/jovyan/work/jobs/duckdb_rebuild.py"
 RUNS_CSV = config.REPORTS_DIR / "duckdb_runs.csv"
-RUN_COLUMNS = ["started_utc", "data", "scale", "duckdb", "memory_limit", "outcome", "same_figures_as_spark",
+RUN_COLUMNS = ["started_utc", "data", "scale", "duckdb", "memory_limit", "threads", "outcome", "same_figures_as_spark",
                "exit_code", "oom_kills", "seconds", "memory_peak_mib", "peak_rss_mib", "highest_anon_mib",
                "spill_peak_mib", "database_peak_mib", "written_mib", "last_line"]
 
@@ -41,6 +41,7 @@ def main():
     parser.add_argument("--reference", choices=sorted(config.DATASETS), required=True,
                         help="compare with work/reports/figures_spark_<reference>.csv")
     parser.add_argument("--memory-limit", default="1.5GB", help="DuckDB memory_limit (default 1.5GB)")
+    parser.add_argument("--threads", type=int, default=engine.THREADS, help=f"DuckDB threads (default {engine.THREADS})")
     parser.add_argument("--interval", type=float, default=1.0, help="seconds between samples (default 1)")
     parser.add_argument("--max-minutes", type=float, default=120, help="stop the job after this long (default 120)")
     args = parser.parse_args()
@@ -56,12 +57,12 @@ def main():
     with Report("measure_duckdb", label) as report:
         report.line(f"DuckDB {engine.VERSION} job {JOB} on {config.DATA_ROOT / args.data}, compared with "
                     f"figures_spark_{args.reference}.csv")
-        report.line(f"{watch.limits_line()}; DuckDB memory_limit {args.memory_limit}; samples every "
+        report.line(f"{watch.limits_line()}; DuckDB memory_limit {args.memory_limit}, threads {args.threads}; samples every "
                     f"{args.interval:g} s; stopped after {args.max_minutes:g} min if still running\n")
         report.line("What the job printed (seconds since it started):")
         started_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         outcome = watch.run([sys.executable, "-u", JOB, "--data", args.data, "--reference", args.reference,
-                             "--memory-limit", args.memory_limit],
+                             "--memory-limit", args.memory_limit, "--threads", str(args.threads)],
                             report, samples_csv, args.interval, args.max_minutes * 60, folders)
         same = outcome.exit_code == 0  # the job exits 0 only when every figure equals Spark's
         ended = watch.verdict(outcome, True, args.max_minutes)
@@ -74,7 +75,7 @@ def main():
 
         watch.append_row(RUNS_CSV, RUN_COLUMNS, {
             "started_utc": started_utc, "data": args.data, "scale": f"{scale:g}", "duckdb": engine.VERSION,
-            "memory_limit": args.memory_limit, "outcome": ended, "same_figures_as_spark": "yes" if same else "no",
+            "memory_limit": args.memory_limit, "threads": args.threads, "outcome": ended, "same_figures_as_spark": "yes" if same else "no",
             "exit_code": outcome.exit_code, "oom_kills": outcome.kills, "seconds": round(outcome.seconds, 1),
             "memory_peak_mib": watch.mib(outcome.memory_peak), "peak_rss_mib": watch.mib(outcome.peak_rss),
             "highest_anon_mib": watch.mib(outcome.highest_anon),

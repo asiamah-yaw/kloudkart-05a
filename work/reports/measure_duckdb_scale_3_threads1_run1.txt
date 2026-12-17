@@ -1,0 +1,71 @@
+# measure_duckdb on dataset 'scale_3'
+# started 2026-12-17 16:13:21 UTC
+# script and arguments: /home/jovyan/work/jobs/measure_duckdb.py --data triple --reference triple --threads 1
+# container limits: 2 CPUs, 2 GiB memory
+
+DuckDB 1.5.6 job /home/jovyan/work/jobs/duckdb_rebuild.py on /home/jovyan/data/triple, compared with figures_spark_triple.csv
+memory.max 2,048 MiB; memory.swap.max 0; memory.high max; DuckDB memory_limit 1.5GB, threads 1; samples every 1 s; stopped after 120 min if still running
+
+What the job printed (seconds since it started):
+  [     2.4 s] # duckdb_rebuild on dataset 'scale_3'
+  [     2.4 s] # started 2026-12-17 16:13:24 UTC
+  [     2.4 s] # script and arguments: /home/jovyan/work/jobs/duckdb_rebuild.py --data triple --reference triple --memory-limit 1.5GB --threads 1
+  [     2.4 s] # container limits: 2 CPUs, 2 GiB memory
+  [     2.4 s] 
+  [     2.4 s] # DuckDB 1.5.6, installed with: docker compose --profile baseline run --rm --entrypoint pip pandas install --target /home/jovyan/work/.deps/duckdb-1.5.6 duckdb==1.5.6
+  [     2.4 s] # 1.5.6 rather than 2.0.x: 2.0.0 came out on 2026-10-21 and its migration guide advises waiting for patch releases for mission-critical workloads; 1.5 is supported until March 2027 (https://duckdb.org/docs/2.0/operations_manual/migration)
+  [     2.4 s] # memory_limit 1.5GB, threads 1, preserve_insertion_order false, spill folder /tmp/duckdb_spill, database /tmp/duckdb_work
+  [     2.4 s] 
+  [     2.4 s] DuckDB rebuild of /home/jovyan/data/triple
+  [     2.5 s] 
+  [     2.5 s] == Stages
+  [    14.8 s]   stage contract check           12.3 s
+  [    14.8 s]   stage reference                 0.0 s
+  [    84.4 s] 
+  [    84.4 s] Report saved to /home/jovyan/work/reports/duckdb_rebuild_scale_3.txt
+  [    84.4 s] Traceback (most recent call last):
+  [    84.4 s]   File "/home/jovyan/work/jobs/duckdb_rebuild.py", line 112, in <module>
+  [    84.4 s]     main()
+  [    84.4 s]     ~~~~^^
+  [    84.4 s]   File "/home/jovyan/work/jobs/duckdb_rebuild.py", line 92, in main
+  [    84.4 s]     timed("events", clean.stage_events, con, raw["clicks"], counts)
+  [    84.4 s]     ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  [    84.4 s]   File "/home/jovyan/work/jobs/duckdb_rebuild.py", line 85, in timed
+  [    84.4 s]     action(*more)
+  [    84.4 s]     ~~~~~~^^^^^^^
+  [    84.4 s]   File "/home/jovyan/work/single_machine/clean.py", line 39, in stage_events
+  [    84.4 s]     con.execute(f"CREATE TABLE dup_ids AS SELECT event_id, count(*) AS copies FROM raw_events "
+  [    84.4 s]     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  [    84.4 s]                 f"WHERE {inside('event_ts')} GROUP BY event_id HAVING count(*) > 1")
+  [    84.4 s]                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  [    84.4 s] _duckdb.OutOfMemoryException: Out of Memory Error: could not allocate block of size 256.0 KiB (1.3 GiB/1.3 GiB used)
+  [    84.4 s] 
+  [    84.4 s] Possible solutions:
+  [    84.4 s] * Reducing the number of threads (SET threads=X)
+  [    84.4 s] * Disabling insertion-order preservation (SET preserve_insertion_order=false)
+  [    84.4 s] * Increasing the memory limit (SET memory_limit='...GB')
+  [    84.4 s] 
+  [    84.4 s] See also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads
+
+== How it ended
+  outcome                         failed (exit code 1)
+  exit code                       1 (a shell shows a kill by signal 9 as 137)
+  out-of-memory kills             0 (memory.events oom_kill)
+  time                            85.1 s while the machine ran (paused 0 s)
+  last line it printed            See also https://duckdb.org/docs/stable/guides/performance/how_to_tune_workloads
+
+== Memory (MiB; the container limit is 2,048 MiB with no swap)
+  its peak memory (ru_maxrss)     1,733.8  (memory its process really held)
+  highest anon sampled            1,679.2  (file cache at that moment 352.1)
+  memory.peak (container)         2,048.0  (anon + file cache + kernel, highest ever)
+  last sample before the end      at 84.1 s: memory 2,047.5, anon 1,678.2, file 317.3, its VmRSS 1729.5, its VmHWM 1733.8
+  File cache is given back when memory runs short; anon is not. A kill means anon could no
+  longer fit, so its peak memory and anon explain a kill, and memory.peak alone does not.
+
+== Disk used instead of memory (sampled every second)
+  spill folder, highest size      4,449.6 MiB  (/tmp/duckdb_spill)
+  database file, highest size     5.4 MiB  (/tmp/duckdb_work)
+  bytes written to storage        4,695.9 MiB  (at the last sample)
+  figures equal to Spark's        NO (see the comparison above)
+
+Row added to /home/jovyan/work/reports/duckdb_runs.csv

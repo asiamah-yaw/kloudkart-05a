@@ -15,7 +15,7 @@ VERSION_REASON = ("1.5.6 rather than 2.0.x: 2.0.0 came out on 2026-10-21 and its
                   "(https://duckdb.org/docs/2.0/operations_manual/migration)")
 WORK_DIR = Path("/tmp/duckdb_work")    # the database file: on the container's disk, gone with it
 SPILL_DIR = Path("/tmp/duckdb_spill")  # what does not fit in memory_limit
-THREADS = 2                            # the pandas container's 2 CPUs
+THREADS = 2                            # the pandas container's 2 CPUs; the default of every run
 
 
 def load():
@@ -29,15 +29,15 @@ def load():
     return duckdb
 
 
-def settings(memory_limit):
+def settings(memory_limit, threads=THREADS):
     """The SET statements of every run: below the container's 2 GB, since some operations allocate outside it."""
-    return (f"SET memory_limit = '{memory_limit}'", f"SET threads = {THREADS}",
+    return (f"SET memory_limit = '{memory_limit}'", f"SET threads = {threads}",
             f"SET temp_directory = '{SPILL_DIR}'", "SET preserve_insertion_order = false",
             "SET TimeZone = 'UTC'", "SET enable_progress_bar = false")
 
 
-def describe(memory_limit):
+def describe(memory_limit, threads=THREADS):
     """Report header lines naming the version, how it was installed, why, and the settings."""
     return [f"# DuckDB {VERSION}, installed with: {INSTALL}", f"# {VERSION_REASON}",
-            f"# memory_limit {memory_limit}, threads {THREADS}, preserve_insertion_order false, "
+            f"# memory_limit {memory_limit}, threads {threads}, preserve_insertion_order false, "
             f"spill folder {SPILL_DIR}, database {WORK_DIR}"]

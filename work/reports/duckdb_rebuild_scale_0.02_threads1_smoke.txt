@@ -1,0 +1,45 @@
+# duckdb_rebuild on dataset 'scale_0.02'
+# started 2026-12-17 16:12:53 UTC
+# script and arguments: /home/jovyan/work/jobs/duckdb_rebuild.py --data dev --reference dev --memory-limit 1.5GB --threads 1
+# container limits: 2 CPUs, 2 GiB memory
+
+# DuckDB 1.5.6, installed with: docker compose --profile baseline run --rm --entrypoint pip pandas install --target /home/jovyan/work/.deps/duckdb-1.5.6 duckdb==1.5.6
+# 1.5.6 rather than 2.0.x: 2.0.0 came out on 2026-10-21 and its migration guide advises waiting for patch releases for mission-critical workloads; 1.5 is supported until March 2027 (https://duckdb.org/docs/2.0/operations_manual/migration)
+# memory_limit 1.5GB, threads 1, preserve_insertion_order false, spill folder /tmp/duckdb_spill, database /tmp/duckdb_work
+
+DuckDB rebuild of /home/jovyan/data/dev
+
+== Stages
+  stage contract check            3.2 s
+  stage reference                 0.1 s
+  stage events                   18.4 s
+  stage order lines               1.1 s
+  stage corrections               0.1 s
+  stage promotion figures         0.3 s
+  stage month figures             0.3 s
+
+== Reconciliation (raw = curated + rejected, per source)
+  source         measure    reason                                 rows
+  products       raw                                              1,200
+  products       curated                                          1,200
+  promotions     raw                                                 74
+  promotions     curated                                             74
+  events         raw                                          2,165,073
+  events         curated                                      2,156,785
+  events         rejected   duplicate_event                       8,242
+  events         rejected   outside_window                           46
+  order_lines    raw                                            106,023
+  order_lines    curated                                        101,727
+  order_lines    rejected   superseded_by_newer_export            4,296
+  corrections    raw                                                 35
+  corrections    curated                                             28
+  corrections    rejected   duplicate_correction                      2
+  corrections    rejected   correction_order_not_found                5
+
+3,717 figures written to /home/jovyan/work/reports/figures_duckdb_scale_0.02.csv
+Total including Python start-up and imports: 24.8 s
+Database file: 64.0 MiB
+
+== Compared with the Spark pipeline's figures (figures_spark_dev.csv)
+  figures that match: 3,717; that differ: 0
+  SAME FIGURES AS SPARK
