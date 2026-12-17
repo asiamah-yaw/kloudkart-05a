@@ -1,0 +1,26 @@
+# check_month_equals_rebuild_2025-12 on dataset 'triple'
+# started 2026-12-17 15:53:59 UTC
+# script and arguments: /home/jovyan/work/checks/check_month_equals_rebuild.py --dataset triple --month 2025-12
+# Spark 4.1.2
+# container limits: 4 CPUs, 6 GiB memory
+
+Month 2025-12 after reprocess, against the last full rebuild, in lake.kk_triple
+
+Last successful full rebuild ended: 2026-12-17 15:18:49 UTC
+
+  events: rows compared on all 15 columns
+  PASS   events: changed since the last full rebuild (a reprocess was written)
+         snapshot now 6647933841230134213, at the rebuild 5791661879778141529
+  PASS   events: the month's rows are exactly the full rebuild's
+         20,356,053 rows now, 20,356,053 at the rebuild; only now: 0; only then: 0
+  PASS   events: every other month has the same number of rows
+         23 other months; months that differ: none
+  order_lines: rows compared on all 21 columns
+  PASS   order_lines: changed since the last full rebuild (a reprocess was written)
+         snapshot now 8634249145529386404, at the rebuild 8262538411033915632
+  PASS   order_lines: the month's rows are exactly the full rebuild's
+         964,056 rows now, 964,056 at the rebuild; only now: 0; only then: 0
+  PASS   order_lines: every other month has the same number of rows
+         23 other months; months that differ: none
+
+All checks passed
