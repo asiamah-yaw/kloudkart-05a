@@ -1,0 +1,33 @@
+# cleanup_triple on dataset triple
+# started 2026-12-17 16:27:10 UTC
+
+Before (a path that is already missing is reported as missing):
+6.2G	/home/jovyan/data/triple
+6.3G	/home/jovyan/lake/warehouse/kk_triple
+572K	/home/jovyan/lake/warehouse/ops_triple
+Free space before:
+/dev/sdd       1007G   37G  920G   4% /home/jovyan/data
+Tables to drop (one folder per table in the file-system catalog):
+  lake.kk_triple.events
+  lake.kk_triple.order_lines
+  lake.kk_triple.products
+  lake.kk_triple.promotion_performance
+  lake.kk_triple.promotions
+  lake.kk_triple.rejected
+  lake.ops_triple.reconciliation
+  lake.ops_triple.run_log
+
+Tables and namespaces dropped through the catalog (PURGE)
+
+After:
+  gone: /home/jovyan/data/triple
+  gone: /home/jovyan/lake/warehouse/kk_triple
+  gone: /home/jovyan/lake/warehouse/ops_triple
+  history raw files: 9257 (9,257 at E-022)
+  still there: /home/jovyan/lake/warehouse/kk
+  still there: /home/jovyan/lake/warehouse/ops
+Free space after:
+/dev/sdd       1007G   25G  932G   3% /home/jovyan/data
+Kept: make_triple.py and every triple report; the copy can be remade with make_triple.py
+
+CLEAN-UP PASSED
