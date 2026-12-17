@@ -1,5 +1,5 @@
 # check_month_equals_rebuild_2025-08 on dataset 'history'
-# started 2026-12-17 09:37:38 UTC
+# started 2026-12-17 10:16:01 UTC
 # script and arguments: /home/jovyan/work/checks/check_month_equals_rebuild.py --dataset history --month 2025-08
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory
@@ -10,14 +10,14 @@ Last successful full rebuild ended: 2026-12-16 11:49:34 UTC
 
   events: rows compared on all 15 columns
   PASS   events: changed since the last full rebuild (a reprocess was written)
-         snapshot now 3946420436529643873, at the rebuild 1187508625760447804
+         snapshot now 4296324772774796884, at the rebuild 1187508625760447804
   PASS   events: the month's rows are exactly the full rebuild's
          4,302,035 rows now, 4,302,035 at the rebuild; only now: 0; only then: 0
   PASS   events: every other month has the same number of rows
          23 other months; months that differ: none
   order_lines: rows compared on 20 columns; left out, not in both versions: correction_reason (added in place after the last full rebuild; checked by check_curated.py)
   PASS   order_lines: changed since the last full rebuild (a reprocess was written)
-         snapshot now 1046706839972488118, at the rebuild 294433780497426375
+         snapshot now 2111891627160532148, at the rebuild 294433780497426375
   PASS   order_lines: the month's rows are exactly the full rebuild's
          203,609 rows now, 203,609 at the rebuild; only now: 0; only then: 0
   PASS   order_lines: every other month has the same number of rows

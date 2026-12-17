@@ -12,7 +12,11 @@ What is read, and why:
     (events arrive at most 7 days late and never early, lead 11). Every raw
     file is still checked against the contracts first;
   - every order export (25 files, small): a month's lines can sit in a later
-    export, and the newest copy of a line must win (DR-18);
+    export, and the newest copy of a line must win (DR-18). Only the lines
+    recorded within a day of the month are cleaned: every extra copy of a
+    line has the same recorded time as the copy kept (220,811 of 220,811,
+    E-057), so a line's copies are kept or left out together, and the app
+    correction moves a line back exactly one hour (DR-20), inside the margin;
   - the curated purchase events from a day before the month to a day after it,
     for the app time correction (DR-20 moves an order at most 62 minutes);
   - Finance's corrections, applied to the month's lines in the same write,
@@ -109,8 +113,9 @@ def reprocess_order_lines(report, spark, root, tables, run, start, end):
     orders = raw.read_orders(spark, root)
     day = timedelta(days=1)
     nearby_events = spark.table(tables.events).filter(times.in_range("event_ts", start - day, end + day))
-    curated, rejected = clean_orders.clean(orders["ORDERS_V1"], orders["ORDERS_V2"], nearby_events, run.run_id,
-                                           reuse=True)
+    near = times.in_range(F.col("order_ts").cast("timestamp"), start - day, end + day)  # recorded time, E-057
+    v1, v2 = orders["ORDERS_V1"].filter(near), orders["ORDERS_V2"].filter(near)
+    curated, rejected = clean_orders.clean(v1, v2, nearby_events, run.run_id, reuse=True)
     month_lines = curated.filter(times.in_range("order_ts", start, end))
     finance = raw.strict(raw.read_corrections(spark, root), corrections.SOURCE_FILE)
     applicable, _ = corrections.prepare(finance, month_lines, run.run_id)
@@ -119,6 +124,7 @@ def reprocess_order_lines(report, spark, root, tables, run, start, end):
         times.in_range("order_ts", start, end))
     number(report, "order lines: raw rows read (every export)",
            orders["ORDERS_V1"].count() + orders["ORDERS_V2"].count())
+    number(report, "order lines: raw rows recorded within a day of the month, cleaned", v1.count() + v2.count())
     number(report, f"order lines: rows written over the month in {tables.order_lines}",
            spark.table(tables.order_lines).filter(times.in_range("order_ts", start, end)).count())
     number(report, "order lines: Finance's corrections applied in the month", applicable.count())
