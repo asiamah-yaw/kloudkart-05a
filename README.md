@@ -2,46 +2,52 @@
 
 - **Author:** Yaw Omari Asiamah
 - **Course:** DE05 Big Data and Processing Foundations, Lab 05A
-- **Last updated:** 2026-12-16
+- **Last updated:** 2026-12-17
 
 A batch pipeline that turns Kloud Kart's two years of storefront exports into curated, correctable Iceberg tables, measures whether the job needs distributed processing at all, and reports what each promotion actually did. The brief is summarised in [LAB_README.md](LAB_README.md) (the lab's own README, unchanged).
 
-## Where everything is
+Evidence IDs (E-0xx) refer to [evidence/register.md](evidence/register.md); decision IDs (DR-xx) to [decisions/register.md](decisions/register.md). Every measurement was taken in the provided containers at their pinned limits: Spark 4 CPUs and 6 GiB, the Pandas baseline 2 CPUs and 2 GiB.
 
-Status is updated in the same commit as the work it describes. Deliverables without a link do not exist yet.
+## Where everything is
 
 | Deliverable | File | Status |
 |---|---|---|
-| 1. Data diagnosis | [data_findings.md](data_findings.md) | In progress: first pass (12 findings ranked, 17 things that look wrong but are fine, 5 that cannot be verified), every one tested on the full history ([work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt) for leads 1 to 24, [work/reports/diagnosis_only_25_history.txt](work/reports/diagnosis_only_25_history.txt) for lead 25); reconciliation to the curated tables added once the pipeline has built them |
-| 2. Pipeline: full rebuild | [work/jobs/rebuild_all.py](work/jobs/rebuild_all.py) | Done on the full history: one run took 18 min 57 s ([work/reports/rebuild_all_history.txt](work/reports/rebuild_all_history.txt)), every source reconciles, and all 16 rule checks pass ([work/reports/check_curated_history.txt](work/reports/check_curated_history.txt)). Repeat timings for the 20-minute target: not yet done |
-| 2. Pipeline: one month reprocessed on its own | [work/jobs/reprocess_month.py](work/jobs/reprocess_month.py) | Done and correct on the full history: November 2024 and March 2026 each equal the full rebuild exactly, other months untouched ([work/reports/check_month_equals_rebuild_2024-11_history.txt](work/reports/check_month_equals_rebuild_2024-11_history.txt), [work/reports/check_month_equals_rebuild_2026-03_history.txt](work/reports/check_month_equals_rebuild_2026-03_history.txt)). **3-minute target not met yet:** 212 s and 191 s on the stopwatch ([work/reports/wallclock_history.txt](work/reports/wallclock_history.txt)); tuning is part of the measurement report |
-| 2. Pipeline: promotion-performance table | [work/jobs/build_promotion_performance.py](work/jobs/build_promotion_performance.py) | Done on the full history: 74 promotions, each with and without the bulk account, against the same hours on the same weekday in up to four earlier weeks ([work/reports/build_promotion_performance_history.txt](work/reports/build_promotion_performance_history.txt)); 9 of 9 checks pass, including independent recounts of three promotions ([work/reports/check_promotion_performance_history.txt](work/reports/check_promotion_performance_history.txt)) |
-| 2. Pipeline: table maintenance | work/jobs/ | Not started |
-| 3. Decision notes (4 to 6 ADRs) | decisions/ | Not started |
-| 4. Measurement report | runtime_report.md | Not started |
-| 5. Memo to Nana | client_memo.md | Not started |
-| 6. Improvement beyond the brief | improvement.md | Not started |
-| Recovery runbook | [runbooks/recovery.md](runbooks/recovery.md) | Written before the drills: telling whether a run finished, recovering a stopped run, putting a table back, leftover files, re-running one month and a changed export. Sections 1 to 4 rehearsed on the dev copy (record at the end of the runbook); the month command in section 5 proven on the full history |
-| Post-mortems | postmortems/ | None yet |
-| Versions and environment | [VERSIONS.md](VERSIONS.md) | Recorded for the lab machine and the containers; every Iceberg operation the pipeline uses tested on them ([work/reports/smoke_test_lab.txt](work/reports/smoke_test_lab.txt)) |
-| Raw data checks, profiles and diagnosis, with their output | [work/checks/](work/checks/), [work/jobs/](work/jobs/), [work/diagnosis/](work/diagnosis/), [work/reports/](work/reports/) | Done for the raw exports |
+| 1. Data diagnosis | [data_findings.md](data_findings.md) | Final: 12 findings ranked by danger to the promotion numbers, 17 things that look wrong but are fine, 5 that cannot be verified; every raw row reconciled to the curated and rejected tables. Tests: [work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt) (leads 1 to 24), [work/reports/diagnosis_only_25_history.txt](work/reports/diagnosis_only_25_history.txt) (lead 25) |
+| 2. Pipeline: full rebuild | [work/jobs/rebuild_all.py](work/jobs/rebuild_all.py) | Done. Three runs on the final code and layout: 1,095, 1,181 and 1,130 s, **20-minute target met**, slowest 19 s under (E-061). Every source reconciles; every rule check passes ([work/reports/check_curated_history.txt](work/reports/check_curated_history.txt)) |
+| 2. Pipeline: one month on its own | [work/jobs/reprocess_month.py](work/jobs/reprocess_month.py) | Done. **3-minute target met**: December 2025, the largest month, median 130 s, slowest 138 s (E-059); August 2025, the slowest month, median 145 s, slowest 147 s (E-058). A month equals the full rebuild row for row ([work/reports/check_month_equals_rebuild_2025-12_history.txt](work/reports/check_month_equals_rebuild_2025-12_history.txt)) |
+| 2. Pipeline: promotion-performance table | [work/jobs/build_promotion_performance.py](work/jobs/build_promotion_performance.py) | Done: 74 promotions, each with and without the large account, 9 of 9 checks including independent recounts (E-039, [work/reports/check_promotion_performance_history.txt](work/reports/check_promotion_performance_history.txt)) |
+| 2. Pipeline: table maintenance | [work/jobs/maintain_tables.py](work/jobs/maintain_tables.py), [runbooks/maintenance.md](runbooks/maintenance.md) | Done on the full history: compaction (events 85 files to 730 day files, same rows), snapshot expiry keeping every tag, leftover files listed and removed, ops tables compacted (E-051, E-052, [work/reports/maintain_tables_history.txt](work/reports/maintain_tables_history.txt)) |
+| 2. Mid-lab changes, without rebuilding history | [work/jobs/evolve_layout.py](work/jobs/evolve_layout.py), [work/jobs/add_correction_reason.py](work/jobs/add_correction_reason.py) | Done in place: events changed from month to day partitions with nothing rewritten (E-048); every corrected line carries Finance's reason, one partition rewritten, no number moved (E-050) |
+| 3. Decision notes | [ADR-001](decisions/ADR-001-distributed-processing.md), [ADR-002](decisions/ADR-002-curated-table-layout.md), [ADR-003](decisions/ADR-003-duplicates-and-corrections.md), [ADR-004](decisions/ADR-004-uneven-work-across-tasks.md), [ADR-005](decisions/ADR-005-promotion-lift-method.md) | Final: distributed processing, table layout, duplicates and corrections, uneven work across tasks, the promotion lift method |
+| 4. Measurement report | [runtime_report.md](runtime_report.md) | Final: Pandas fails above 0.0275 of the history (E-043); DuckDB gives Spark's figures on today's volume and runs out of memory at triple (E-046, E-067, E-068); Spark UI evidence, tuning rows, layout and compression experiments; both targets held |
+| 5. Memo to Nana | [client_memo.md](client_memo.md) | Final, one page |
+| 6. Improvement beyond the brief | [improvement.md](improvement.md), [work/app/promotion_page.py](work/app/promotion_page.py) | Built: a read-only promotion page for Nana, shown running on the lab machine (E-075, [screenshot](work/reports/ui/ui_08a_promotion_page_top.png)) |
+| Recovery runbook | [runbooks/recovery.md](runbooks/recovery.md) | Written before the drills; drill 1 rehearsed twice on the dev copy with real kills (E-037, E-053); the changed-export guard proven on copies (E-038) |
+| Post-mortems | `postmortems/` | None yet: one is written within a day of each incident drill |
+| Evidence and decision registers | [evidence/register.md](evidence/register.md), [decisions/register.md](decisions/register.md) | Every measurement with its command and date; every decision with its reason, alternative and evidence |
+| Versions and environment | [VERSIONS.md](VERSIONS.md) | The lab machine, the containers, the bundle checksums, and the two added packages (DuckDB 1.5.6, Streamlit 1.68.0) with their install commands |
 
 ## Repository layout
 
 | Path | What it holds | Where it runs |
 |---|---|---|
 | `docker-compose.yml`, `spark-defaults.conf`, `generate_history.py`, `analyst_promo_report.py`, `.env.example`, `LAB_README.md` | The lab bundle, byte for byte as delivered (checksums in [VERSIONS.md](VERSIONS.md)) | Read by Docker |
-| `docker-compose.override.yml` | One addition to the bundle's compose file: lets scripts import the shared `kloudkart` and `diagnosis` packages | Read by Docker automatically |
-| `work/` | All code, and the only repo folder the Spark container sees (mounted at `/home/jovyan/work`) | Inside the spark container |
-| `work/kloudkart/` | Shared code, each thing defined once: paths, schemas, the Spark session, the schema contract, reading the raw exports, report files, times and months (`times.py`), PASS / FAIL / ERROR lines for checks (`checklist.py`), the facts the diagnosis proved (`findings.py`), the approved cleaning rules (`rules.py`), table names, layouts and how to find a table's snapshots (`tables.py`), the run log and reconciliation (`runlog.py`), the rejected-rows table (`rejects.py`), the cleaning steps (`clean_events.py`, `clean_orders.py`, `corrections.py`), the promotion-performance method (`promo_performance.py`), and the check for a job already running (`guards.py`) | Imported by jobs, checks, tools and the diagnosis |
-| `work/diagnosis/` | The investigation of the raw exports, one module per subject (events, orders, products, promotions, corrections, checks before cleaning); each lead is one exact test | Run by `work/jobs/run_diagnosis.py` |
-| `work/jobs/` | One script per job | Inside the container |
-| `work/checks/` | Checks that prove an assumption and exit with status 1 if it fails | Inside the container |
-| `work/tools/` | Run around real jobs: the smoke test, which tries every Iceberg operation the pipeline uses on throwaway tables and removes them afterwards, and `table_state.py`, which shows (read only) whether runs finished and which version of each table readers see, as used by [runbooks/recovery.md](runbooks/recovery.md) | Inside the container |
-| `work/reports/` | Saved output of checks, jobs and tools, one file per job and dataset (and per month for the month commands), each with a header saying when and how it ran and the container's CPU and memory limits | Written by the container |
-| `runbooks/` | What to do when something goes wrong, written and rehearsed before the incident drills | Read by a person |
+| `docker-compose.override.yml` | One addition to the bundle's compose file: sets `PYTHONPATH` so scripts can import the shared packages. Docker Compose merges it automatically with `docker compose ...`; it is skipped only if you pass `-f docker-compose.yml` | Read by Docker |
+| `data_findings.md`, `runtime_report.md`, `client_memo.md`, `improvement.md` | The written deliverables | Read by a person |
+| `decisions/` | The five ADRs and the decision register | Read by a person |
+| `evidence/` | The evidence register | Read by a person |
+| `runbooks/` | What to do when something goes wrong (`recovery.md`) and how to maintain the tables (`maintenance.md`) | Read by a person |
+| `work/` | All code, and the only repo folder the containers see (mounted at `/home/jovyan/work`) | Inside the containers |
+| `work/kloudkart/` | Shared code, each thing defined once: paths and datasets, schemas, the Spark session, the schema contract, reading the raw exports, reports, times and months, check lines, proven facts (`findings.py`), approved cleaning rules (`rules.py`), table names and layouts (`tables.py`), the run log and reconciliation, rejected rows, the cleaning steps, Finance's corrections, the promotion method, maintenance, Spark UI metrics, and the guard against two jobs at once | Imported by jobs, checks and tools |
+| `work/diagnosis/` | The investigation of the raw exports, one module per subject; each lead is one exact test | Run by `work/jobs/run_diagnosis.py` |
+| `work/jobs/` | One script per job: profiles, diagnosis, rebuild, month, promotion table, maintenance, the mid-lab changes, figure export, and the measurement jobs | Spark container (Pandas and DuckDB jobs: pandas container) |
+| `work/checks/` | Checks that prove an assumption and exit with status 1 if it fails | Spark container |
+| `work/tools/` | Run around real jobs: `smoke_test.py` (every Iceberg operation the pipeline uses, on throwaway tables), `table_state.py` (read only: did runs finish, which version readers see), `run_all.sh` (the rebuild path in one command), `task_list.py` (read only: per-task figures from the Spark history server) | Spark container |
+| `work/single_machine/` | The DuckDB alternative to Spark, with the same cleaning rules | Pandas container |
+| `work/app/` | The promotion page for Nana | Pandas container |
+| `work/reports/` | Saved output of every check, job and tool, one file per job and dataset, each with a header saying when and how it ran and the container's limits; `work/reports/ui/` holds the Spark UI and page screenshots | Written by the containers |
 
-The generated exports, the Iceberg warehouse and the Spark event logs live in Docker volumes (`kk-data`, `kk-lake`), never in this repository.
+The generated exports, the Iceberg warehouse and the Spark event logs live in Docker volumes (`kk-data`, `kk-lake`), never in this repository. The added packages live in `work/.deps/`, which Git ignores.
 
 ## Setup on a new machine
 
@@ -71,27 +77,82 @@ Tested on AMALITECH-PC-GHA-10605 (Microsoft Windows 11 Business, Docker Desktop 
    docker compose exec spark bash -c 'python /home/jovyan/tools/generate_history.py --cohort $COHORT --out /home/jovyan/data/history'
    ```
    The generator refuses to write into a folder that is not empty. The same cohort and scale always produce the same data.
+6. Only for the DuckDB comparison and the promotion page: install DuckDB 1.5.6 and Streamlit 1.68.0 into `work/.deps/` with the two commands in [VERSIONS.md](VERSIONS.md).
 
 ## Run order
 
-Every command runs inside the container, so it is the same on Windows, macOS and Linux. Scripts that use Spark run with `spark-submit`; plain `python` cannot import PySpark in this image. Every check, job and tool exits with status 1 if anything it tests fails.
+Every command runs inside a container, so it is the same on Windows, macOS and Linux. Scripts that use Spark run with `spark-submit`; plain `python` cannot import PySpark in this image. Every check, job and tool exits with status 1 if anything it tests fails. Use `--dataset dev` instead of `--dataset history` while developing; only reports from the full history, and the lab-wide reports (`*_lab.txt`), are committed. When something goes wrong, start with [runbooks/recovery.md](runbooks/recovery.md).
+
+### A. Check the raw exports and diagnose them
 
 | Step | Command | What it proves | Output |
 |---|---|---|---|
-| 1 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_imports.py` | The shared package and its schemas import under `spark-submit` | Screen only |
-| 2 | `docker compose exec spark python /home/jovyan/work/jobs/profile_schemas.py --dataset history` | Which schemas the raw Parquet files really have, read from their footers | [work/reports/profile_schemas_history.txt](work/reports/profile_schemas_history.txt) |
-| 3 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_raw_contract.py --dataset history` | Every raw file has the expected type, folder and schema, and Spark reads every raw row | [work/reports/check_raw_contract_history.txt](work/reports/check_raw_contract_history.txt) |
-| 4 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/profile_values.py --dataset history` | What the values in every raw source look like: missing values, ranges, every value of short lists, and the month each row happened against the folder it arrived in. This is where the diagnosis leads came from | [work/reports/profile_values_history.txt](work/reports/profile_values_history.txt) |
-| 5 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/run_diagnosis.py --dataset history` | Each diagnosis lead tested with an exact number: a problem confirmed, or shown not to be one. `--leads 1,7` runs only the leads named | [work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt) (leads 1 to 24); lead 25 with `--leads 25`: [work/reports/diagnosis_only_25_history.txt](work/reports/diagnosis_only_25_history.txt) |
-| 6 | `docker compose exec spark spark-submit /home/jovyan/work/tools/smoke_test.py` | Spark 4.1.2 and Iceberg 1.11 support every operation the pipeline needs (create and replace a partitioned table keeping its history, replace one source's rejected rows, MERGE as its own commit, find a snapshot's parent, read the table as it was before, replace one month of a table). Runs on throwaway tables, which it removes; it only reads the dev and history tables and fails if any of them changed. Run it before every real run | [work/reports/smoke_test_lab.txt](work/reports/smoke_test_lab.txt) |
-| 7 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/rebuild_all.py --dataset history` | Rebuilds every curated table from the complete history and times each stage against the 20-minute target. It stops unless, for every source, raw rows = curated rows + rejected rows, and records the counts and the reason for every rejected row in `ops.reconciliation`. Finance's corrections are applied as their own commit, with the snapshot before and after printed for an auditor. Progress and outcome are logged in `ops.run_log` | [work/reports/rebuild_all_history.txt](work/reports/rebuild_all_history.txt) |
-| 8 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_curated.py --dataset history` | The curated tables keep every approved rule: one check per decision, covering event types, prices in cedis, guests, the two-year window, one row per event and per order line, the app time correction, the settled and bulk-account flags, Finance's corrections, and the snapshot before them (found from the last full rebuild, so later month runs cannot hide it). A check that cannot run reports ERROR and the others still run. Run it after step 7 and after step 11; the rebuild counts as successful only when every check passes | [work/reports/check_curated_history.txt](work/reports/check_curated_history.txt) |
-| 9 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/build_promotion_performance.py --dataset history` | Builds `lake.kk.promotion_performance` from the curated tables: for every promotion, views, cart adds, purchases, orders and revenue net of discount inside its window, against the same hours on the same weekday in up to four earlier weeks (weeks with another promotion, or on the days the shop was closed, left out), with the lift in percent, once with and once without the bulk account | [work/reports/build_promotion_performance_history.txt](work/reports/build_promotion_performance_history.txt) |
-| 10 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_promotion_performance.py --dataset history` | The table against an independent recalculation: the comparison weeks of every promotion worked out again in plain Python, three promotions recounted window by window with simple filters, the window boundaries tested on rows made by hand, and rules every row must keep | [work/reports/check_promotion_performance_history.txt](work/reports/check_promotion_performance_history.txt) |
-| 11 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/reprocess_month.py --dataset history --month 2026-03` | Rebuilds one month of events and order lines from the raw exports with the same cleaning code as step 7, and replaces only that month in each table, in one commit per table; reads only the clickstream folders that can hold the month (events arrive at most 7 days late), applies Finance's corrections in the same write, and compares the month's rejected rows with the rejected table. Times itself against the 3-minute target | `work/reports/reprocess_month_<month>_history.txt`, e.g. [work/reports/reprocess_month_2026-03_history.txt](work/reports/reprocess_month_2026-03_history.txt) |
-| 12 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_month_equals_rebuild.py --dataset history --month 2026-03` | The month's rows are exactly those of the last full rebuild (compared row by row, both ways), and every other month has the same number of rows as then. Run it after step 11, then step 8 | `work/reports/check_month_equals_rebuild_<month>_history.txt`, e.g. [work/reports/check_month_equals_rebuild_2026-03_history.txt](work/reports/check_month_equals_rebuild_2026-03_history.txt) |
+| A1 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_imports.py` | The shared packages and schemas import under `spark-submit` | Screen only |
+| A2 | `docker compose exec spark python /home/jovyan/work/jobs/profile_schemas.py --dataset history` | Which schemas the raw Parquet files really have, read from their footers | [work/reports/profile_schemas_history.txt](work/reports/profile_schemas_history.txt) |
+| A3 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_raw_contract.py --dataset history` | Every raw file has the expected type, folder and schema, and Spark reads every raw row | [work/reports/check_raw_contract_history.txt](work/reports/check_raw_contract_history.txt) |
+| A4 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_contract_guard.py` | A changed export (renamed, dropped or retyped column, a stray file or folder) stops the read and names the file; tested on copies, the raw exports are only read | [work/reports/check_contract_guard_lab.txt](work/reports/check_contract_guard_lab.txt) |
+| A5 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/profile_values.py --dataset history` | What the values in every raw source look like; where the diagnosis leads came from | [work/reports/profile_values_history.txt](work/reports/profile_values_history.txt) |
+| A6 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/run_diagnosis.py --dataset history` | Each diagnosis lead tested with an exact number. `--leads 25` runs lead 25 only | [work/reports/diagnosis_history.txt](work/reports/diagnosis_history.txt), [work/reports/diagnosis_only_25_history.txt](work/reports/diagnosis_only_25_history.txt) |
 
-Use `--dataset dev` instead of `--dataset history` while developing. Only reports from the full history, and the smoke test's report, are committed. When something goes wrong, start with [runbooks/recovery.md](runbooks/recovery.md).
+### B. Build the curated tables
+
+Steps B1 to B6 run in one command, which stops at the first step that fails (about 25 minutes on the history):
+
+```powershell
+docker compose exec spark bash /home/jovyan/work/tools/run_all.sh history
+```
+
+| Step | Command | What it proves | Output |
+|---|---|---|---|
+| B1 | `docker compose exec spark spark-submit /home/jovyan/work/tools/smoke_test.py` | Every Iceberg operation the pipeline uses works on these versions, on throwaway tables it removes afterwards; fails if a dev or history table changed. Run it before every real run | [work/reports/smoke_test_lab.txt](work/reports/smoke_test_lab.txt) |
+| B2 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/rebuild_all.py --dataset history` | Rebuilds every curated table, each in one atomic commit, events by day and order lines by month. Stops unless raw rows = curated + rejected for every source; applies Finance's corrections with their reasons as their own commit; times each stage | [work/reports/rebuild_all_history.txt](work/reports/rebuild_all_history.txt) |
+| B3 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_curated.py --dataset history` | Every approved rule holds on the curated tables, one check per decision | [work/reports/check_curated_history.txt](work/reports/check_curated_history.txt) |
+| B4 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/build_promotion_performance.py --dataset history` | Builds `lake.kk.promotion_performance`: every promotion against the same hours on the same weekday in up to four earlier ordinary weeks, with and without the large account | [work/reports/build_promotion_performance_history.txt](work/reports/build_promotion_performance_history.txt) |
+| B5 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_promotion_performance.py --dataset history` | The table against an independent recalculation | [work/reports/check_promotion_performance_history.txt](work/reports/check_promotion_performance_history.txt) |
+| B6 | `docker compose exec spark spark-submit /home/jovyan/work/tools/table_state.py --dataset history` | Read only: every run finished, which snapshot readers see, every tag present | [work/reports/table_state_history.txt](work/reports/table_state_history.txt) |
+| B7 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/maintain_tables.py --dataset history` | Compacts small files, expires old snapshots while keeping every tag, tags the latest before-corrections snapshot, runs Iceberg's orphan clean-up | [work/reports/maintain_tables_history.txt](work/reports/maintain_tables_history.txt) |
+| B8 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/export_reference_figures.py --dataset history` | Exports every reconciliation, monthly and promotion figure to a plain file, for the DuckDB comparison and the promotion page | [work/reports/figures_spark_history.csv](work/reports/figures_spark_history.csv) |
+
+### C. Reprocess one month
+
+| Step | Command | What it proves | Output |
+|---|---|---|---|
+| C1 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/reprocess_month.py --dataset history --month 2025-12` | Rebuilds one month with the same cleaning code and replaces only that month, one commit per table; times itself against 3 minutes | [work/reports/reprocess_month_2025-12_history.txt](work/reports/reprocess_month_2025-12_history.txt) |
+| C2 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_month_equals_rebuild.py --dataset history --month 2025-12` | The month equals the last full rebuild row for row, and every other month is unchanged. Then run B3 | [work/reports/check_month_equals_rebuild_2025-12_history.txt](work/reports/check_month_equals_rebuild_2025-12_history.txt) |
+
+### D. The mid-lab changes, applied in place to tables built before them
+
+A fresh rebuild (B2) already writes events by day and Finance's reasons, so these two jobs are only for tables built before the change. Both were run on the history once.
+
+| Step | Command | What it proves | Output |
+|---|---|---|---|
+| D1 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/evolve_layout.py --dataset history` | Events change from month to day partitions with the current snapshot and every file unchanged | [work/reports/evolve_layout_history.txt](work/reports/evolve_layout_history.txt) |
+| D2 | `docker compose exec spark spark-submit /home/jovyan/work/jobs/add_correction_reason.py --dataset history` | Adds `correction_reason` and fills it on every corrected line; one partition rewritten; totals unchanged | [work/reports/add_correction_reason_history.txt](work/reports/add_correction_reason_history.txt) |
+| D3 | `docker compose exec spark spark-submit /home/jovyan/work/checks/check_same_as_tag.py --dataset history --table order_lines --tag m2_before_rebuild --tag-now` | A table has the same rows, on every column, as at a tagged snapshot | [work/reports/check_same_as_tag_order_lines_history.txt](work/reports/check_same_as_tag_order_lines_history.txt) |
+
+### E. Measurements for the runtime report
+
+| What | Command | Output |
+|---|---|---|
+| Pandas baseline (E-043). Smaller copies are made with `generate_history.py --scale <x> --out /home/jovyan/data/scale_<x>` | `docker compose --profile baseline run --rm --entrypoint python pandas /home/jovyan/work/jobs/measure_pandas_baseline.py --data history` (or `--data scale_0.0275`) | [work/reports/pandas_baseline_runs.csv](work/reports/pandas_baseline_runs.csv) |
+| DuckDB on the full history (E-046); needs B8 first | `docker compose --profile baseline run --rm --entrypoint python pandas /home/jovyan/work/jobs/measure_duckdb.py --data history --reference history` | [work/reports/measure_duckdb_scale_1.txt](work/reports/measure_duckdb_scale_1.txt) |
+| Month and day layouts compared (E-062) | `docker compose exec spark spark-submit /home/jovyan/work/jobs/compare_layouts.py --dataset history` | [work/reports/compare_layouts_history.txt](work/reports/compare_layouts_history.txt) |
+| Small files against compacted files (E-052) | `docker compose exec spark spark-submit /home/jovyan/work/jobs/layout_experiment.py --dataset history --build`, then `--measure small-files`, then `--measure compacted` | [work/reports/layout_experiment_small-files_history.txt](work/reports/layout_experiment_small-files_history.txt), [work/reports/layout_experiment_compacted_history.txt](work/reports/layout_experiment_compacted_history.txt) |
+| Compression codecs (E-070) | `docker compose exec spark spark-submit /home/jovyan/work/jobs/compare_codecs.py --dataset history` | [work/reports/compare_codecs_history.txt](work/reports/compare_codecs_history.txt) |
+| Triple volume (E-063 to E-066) | `docker compose exec spark spark-submit /home/jovyan/work/jobs/make_triple.py`, then B2 to B5 and B8 with `--dataset triple`, then `docker compose exec spark python /home/jovyan/work/checks/check_triple.py`. The triple data was removed afterwards to free 12 GB (E-069) | [work/reports/rebuild_all_triple.txt](work/reports/rebuild_all_triple.txt), [work/reports/check_triple_triple.txt](work/reports/check_triple_triple.txt) |
+| Per-task figures from the Spark history server (E-071) | `docker compose --profile history up -d spark-history`, then `docker compose exec spark python /home/jovyan/work/tools/task_list.py --since 2026-12-17T11:00 --until 2026-12-17T12:20 --label history` | [work/reports/task_list_history.txt](work/reports/task_list_history.txt) |
+
+Timed runs were taken with nothing else heavy running and a stopwatch around each command ([work/reports/wallclock_history.txt](work/reports/wallclock_history.txt)).
+
+### F. The promotion page
+
+Needs B8 and the Streamlit install from [VERSIONS.md](VERSIONS.md). The port is bound to this machine only.
+
+```powershell
+docker compose --profile baseline run --rm -p 127.0.0.1:8501:8501 -e PYTHONPATH=/home/jovyan/work/.deps/streamlit-1.68.0 --entrypoint python pandas -m streamlit run /home/jovyan/work/app/promotion_page.py --global.developmentMode false --server.address 0.0.0.0 --server.headless true --server.fileWatcherType none --browser.gatherUsageStats false --client.toolbarMode viewer --theme.base light --theme.primaryColor "#257de0" --theme.backgroundColor "#f5f8fc" --theme.secondaryBackgroundColor "#eaf1f9" --theme.borderColor "#dfe6ee" --theme.baseRadius large
+```
+
+Then open `http://localhost:8501`. The first load takes about a minute. Stop it with Ctrl + C.
 
 ## Rules this repository follows
 
