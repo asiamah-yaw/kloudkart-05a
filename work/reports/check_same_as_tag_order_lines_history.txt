@@ -1,10 +1,10 @@
 # check_same_as_tag_order_lines on dataset 'history'
-# started 2026-12-16 22:38:12 UTC
-# script and arguments: /home/jovyan/work/checks/check_same_as_tag.py --dataset history --table order_lines --tag pre_maintenance
+# started 2026-12-17 11:25:05 UTC
+# script and arguments: /home/jovyan/work/checks/check_same_as_tag.py --dataset history --table order_lines --tag m2_before_rebuild
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory
 
-lake.kk.order_lines now (snapshot 151317179270770157) against tag pre_maintenance (snapshot 151317179270770157), on every column
+lake.kk.order_lines now (snapshot 4387882327794690954) against tag m2_before_rebuild (snapshot 151317179270770157), on every column
 
 PASS  the same 21 columns (only now: none; only in the tag: none)
 PASS  the same number of rows (5,089,479 now, 5,089,479 then)

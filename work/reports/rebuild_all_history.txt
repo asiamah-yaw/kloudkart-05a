@@ -1,10 +1,11 @@
 # rebuild_all on dataset 'history'
-# started 2026-12-16 11:29:41 UTC
+# started 2026-12-17 11:02:35 UTC
 # script and arguments: /home/jovyan/work/jobs/rebuild_all.py --dataset history
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory
 
-Rebuild of /home/jovyan/data/history into lake.kk (run 4ed96a99510244b78e94a8e5550f2a5e)
+Rebuild of /home/jovyan/data/history into lake.kk (run 5dda615db82c44ecad203c70207d063d)
+Settings: spark.sql.shuffle.partitions=200; spark.sql.adaptive.enabled=true; spark.sql.adaptive.coalescePartitions.enabled=true; spark.sql.adaptive.advisoryPartitionSizeInBytes=67108864b; spark.sql.adaptive.skewJoin.enabled=true; spark.sql.autoBroadcastJoinThreshold=10485760b; spark.sql.files.maxPartitionBytes=134217728b; spark.sql.files.openCostInBytes=4194304b
 
 == Stage: reference
   products: raw rows, all written to lake.kk.products                       1,200
@@ -15,7 +16,7 @@ Rebuild of /home/jovyan/data/history into lake.kk (run 4ed96a99510244b78e94a8e55
   events: raw rows read (both storefronts)                            107,923,388
   events: curated rows written to lake.kk.events                      107,493,310
   events: rows rejected to lake.kk.rejected                               430,078
-  (events took 1044 s)
+  (events took 948 s)
 
 == Stage: order lines
   order lines: raw rows read (both export versions)                     5,310,290
@@ -24,17 +25,18 @@ Rebuild of /home/jovyan/data/history into lake.kk (run 4ed96a99510244b78e94a8e55
   order lines: order time corrected by one hour (DR-20)                 1,274,179
   order lines: pending and not yet settled (DR-24)                        554,092
   order lines: bulk account (DR-25)                                        35,637
-  (order lines took 124 s)
+  (order lines took 110 s)
 
 == Stage: corrections
   corrections: rows in Finance's list                                       1,891
   corrections: applied, one per order line (DR-26)                          1,884
+  corrections: applied lines carrying Finance's reason (DR-37)              1,884
   corrections: rows rejected to lake.kk.rejected                                7
-  order_lines snapshot before corrections: 2031813884942946252
-  order_lines snapshot after corrections:  294433780497426375
+  order_lines snapshot before corrections: 432953486937583178
+  order_lines snapshot after corrections:  4387882327794690954
   total discount before: 113329123.69 GHS; after: 113676706.20 GHS; added by the corrections: 347582.51 GHS
-  before, for an auditor: SELECT SUM(discount_ghs) FROM lake.kk.order_lines VERSION AS OF 2031813884942946252
-  (corrections took 17 s)
+  before, for an auditor: SELECT SUM(discount_ghs) FROM lake.kk.order_lines VERSION AS OF 432953486937583178
+  (corrections took 16 s)
 
 == Reconciliation (raw = curated or applied + rejected, checked per source)
   source         measure    reason                                 rows
@@ -54,4 +56,15 @@ Rebuild of /home/jovyan/data/history into lake.kk (run 4ed96a99510244b78e94a8e55
   corrections    rejected   correction_order_not_found                5
   corrections    rejected   duplicate_correction                      2
 
-Run 4ed96a99510244b78e94a8e5550f2a5e succeeded in 1190 s
+Run 5dda615db82c44ecad203c70207d063d succeeded in 1078 s; total including Spark start-up: 1089 s (target under 1200 s: met; the command's stopwatch time is the headline)
+
+== Spark UI: the 8 stages with the most task time (task seconds = all tasks added up; per task: 0 / 0.5 / 0.75 / 1 quantiles)
+   stage  tasks   task s  per task s (min / median / p75 / max)  input MiB   shuffle r/w MiB  spill MiB  name
+      26    303  1,070.0             0.26 / 0.56 / 0.73 / 53.02      299.3      0.0/7,511.7    21,559.4  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      31     22    745.8          15.68 / 33.87 / 37.93 / 42.96        0.0  7,443.1/0.0             0.0  sql at NativeMethodAccessorImpl.java:0
+      32    303    682.6             0.20 / 0.33 / 0.42 / 38.82      299.3      0.0/7,630.2         0.0  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      28    200    595.0              2.04 / 2.81 / 3.02 / 7.21        0.0  7,511.7/7,443.1         0.0  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      34    503    338.3              0.04 / 0.17 / 1.34 / 3.32       22.8  7,630.2/32.4            0.0  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      57      5     60.5           1.73 / 14.72 / 14.75 / 14.87        0.0    258.2/215.7           0.0  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      50    187     53.6              0.11 / 0.22 / 0.30 / 1.74       53.9      0.0/43.3            0.0  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java
+      72      9     48.1              1.17 / 4.68 / 7.45 / 7.60        0.0    489.6/12.7            0.0  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java

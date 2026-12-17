@@ -1,5 +1,5 @@
 # smoke_test on dataset 'lab'
-# started 2026-12-17 00:14:23 UTC
+# started 2026-12-17 11:01:48 UTC
 # script and arguments: /home/jovyan/work/tools/smoke_test.py
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory
@@ -16,7 +16,7 @@ Dev and history tables watched, read only: 14
   PASS   3. MERGE corrections read from the same table, as their own commit
          discounts and reasons O1/1=0.50 'smoke', O1/2=2.00 None, O2/1=3.00 None (expected O1/1=0.50 'smoke', others unchanged with None); rejected {'correction_order_not_found': 1, 'duplicate_correction': 1}; MERGE made its own commit: True
   PASS   4. newest snapshot and its parent
-         newest 1947848976652571406 (the MERGE: 1947848976652571406); parent 5062842715495358489 (before it: 5062842715495358489)
+         newest 162610726199221019 (the MERGE: 162610726199221019); parent 6135713741276524380 (before it: 6135713741276524380)
   PASS   5. read the table as it was before the MERGE (VERSION AS OF)
          O1/1 discount before the MERGE 1.00 (expected 1.00), now 0.50 (expected 0.50)
   PASS   6. replace one month of a month-partitioned table, others untouched
@@ -26,7 +26,7 @@ Dev and history tables watched, read only: 14
   PASS   8. replace one month across the two layouts, no row twice
          rows after replacing January 2025: [('O1', 9), ('O2', 1)] (expected O1/9 and O2/1, each once); rows by layout [(0, 1), (1, 1)] (expected [(0, 1), (1, 1)]: February still by month, January's new row by day)
   PASS   9. tag an earlier snapshot, read the table and its files at the tag
-         tag on 5062842715495358489 (expected 5062842715495358489); max age None (expected None: kept forever); O1/1 discount at the tag 1.00 (expected 1.00); rows in the tag's files 3 (expected 3)
+         tag on 6135713741276524380 (expected 6135713741276524380); max age None (expected None: kept forever); O1/1 discount at the tag 1.00 (expected 1.00); rows in the tag's files 3 (expected 3)
   PASS   10. add a column in place, then the corrections MERGE fills it on one line
          snapshot unchanged by the column: True; rows NULL after adding it: 3 (expected 3); after the MERGE True (O1/1 0.50 'smoke reason', others None); partitions changed by the MERGE: 1 (expected 1)
   PASS   11. leftovers listed exactly, a changed list refused, every reference intact after deleting

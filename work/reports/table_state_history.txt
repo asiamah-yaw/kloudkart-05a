@@ -1,5 +1,5 @@
 # table_state on dataset 'history'
-# started 2026-12-17 10:51:07 UTC
+# started 2026-12-17 11:24:39 UTC
 # script and arguments: /home/jovyan/work/tools/table_state.py --dataset history
 # Spark 4.1.2
 # container limits: 4 CPUs, 6 GiB memory
@@ -11,24 +11,24 @@ State of lake.kk and lake.ops (read only: nothing is changed)
 
 == Recent runs (ops.run_log), newest first
   run_id                            job           started (UTC)           took  state
+  5dda615db82c44ecad203c70207d063d  rebuild_all   2026-12-17 11:02:35   1081 s  finished: succeeded
   61695eb33ae441739a1f593cdcede2a8  reprocess     2026-12-17 10:43:53    121 s  finished: succeeded
   7adeca53799a4288b658d9005a4ae450  reprocess     2026-12-17 10:41:43    114 s  finished: succeeded
   891f4021a75840f39f221652069c58ab  reprocess     2026-12-17 10:39:35    110 s  finished: succeeded
   39560c263d144095ba342640f8123b57  reprocess     2026-12-17 10:22:07    101 s  finished: succeeded
-  06086633643841f583a4c50213d23444  reprocess     2026-12-17 10:18:03    117 s  finished: succeeded
-  (23 older run(s) not shown; --runs N shows more)
+  (24 older run(s) not shown; --runs N shows more)
 
-Last successful run ended: 2026-12-17 10:45:54 UTC
+Last successful run ended: 2026-12-17 11:20:36 UTC
 
 == Curated tables: the snapshot readers see now, and the one current when the last successful run ended
   table                 snapshots  current snapshot     committed (UTC)      operation     total rows  at last success     
-  products                      2  1252490861821670887  2026-12-16 11:29:48  overwrite          1,200  1252490861821670887
-  promotions                    2  3881122680025466978  2026-12-16 11:29:48  overwrite             74  3881122680025466978
-  events                       26  191610306184760375   2026-12-17 10:45:20  overwrite    107,493,310  191610306184760375
+  products                      3  749350251385266367   2026-12-17 11:02:41  overwrite          1,200  749350251385266367
+  promotions                    3  2601380589761751660  2026-12-17 11:02:42  overwrite             74  2601380589761751660
+  events                       27  8959094477531556598  2026-12-17 11:14:10  overwrite    107,493,310  8959094477531556598
                                    tags: pre_m1_month_layout -> 1187508625760447804, pre_maintenance -> 180145377441878376
-  order_lines                  28  8391292317445652101  2026-12-17 10:45:50  overwrite      5,089,479  8391292317445652101
+  order_lines                  30  4387882327794690954  2026-12-17 11:20:34  overwrite      5,089,479  4387882327794690954
                                    tags: before_corrections_2031813884942946252 -> 2031813884942946252, m2_before_rebuild -> 151317179270770157, pre_m2_correction_reason -> 932217557208018151, pre_maintenance -> 151317179270770157
-  rejected                      6  3816865493042703638  2026-12-16 11:49:31  overwrite        650,896  3816865493042703638
+  rejected                      9  5784037016121114138  2026-12-17 11:20:34  overwrite        650,896  5784037016121114138
   promotion_performance         1  3304985183381228585  2026-12-16 07:39:39  overwrite            148  3304985183381228585
 
 == Verdict
