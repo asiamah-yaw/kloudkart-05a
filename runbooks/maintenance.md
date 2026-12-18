@@ -68,7 +68,7 @@ docker compose exec spark spark-submit /home/jovyan/work/tools/table_state.py --
 ```
 
 - `check_curated`: `All checks passed`.
-- The figures fingerprint (`Get-FileHash work/reports/figures_spark_history.csv`) must be unchanged: maintenance changes files, never answers.
+- The figures fingerprint (`docker compose exec spark sha256sum /home/jovyan/work/reports/figures_spark_history.csv`) must be unchanged: maintenance changes files, never answers.
 - `table_state`: verdict clean. If it reports a table whose current snapshot was written after the last successful run, check `ops.run_log` for a maintenance run that did not finish; then follow `runbooks/recovery.md`.
 
 ## 4. What never to do

@@ -9,7 +9,7 @@
 The brief asks how I dealt with uneven work across tasks. Two kinds of unevenness were possible here:
 
 1. **In the data:** one product, 10846, is 14.38 % of all events with a product, and a second, 10043, is 11.55 % (E-032 d). Any step that groups or joins by product could give one task far more rows than the others.
-2. **In the files:** the old storefront wrote 30 large files (about 30 MiB and 1.5 million rows each), the new one 9,199 files, most of them tiny (average 1,422 rows in the small-file period) (E-032 b, E-071).
+2. **In the files:** the old storefront wrote 30 files, the full ones about 30 MiB and 1.5 million rows each, plus smaller month-end files (692.6 MiB and 35,338,244 rows in all), the new one 9,199 files, most of them tiny (average 1,422 rows in the small-file period) (E-032 b, E-071, E-072).
 
 The full rebuild's slowest stage shows uneven tasks: in the read of the raw events the median task takes 0.5 s and reads 43,059 rows, while the largest takes 58 s and reads 5,315,467 rows (E-071, E-072, [ui_02](../work/reports/ui/ui_02_read_stage_summary.png)).
 
@@ -24,7 +24,7 @@ What was measured, from every task of the three history rebuilds and the triple 
 | Question | Answer | Source |
 |---|---|---|
 | Which read tasks are slow? | 8 tasks (24 at triple) read at least 100 times the median task's rows: 3.8 to 5.3 million each. By file sizes these are the tasks the large files are packed into (about 4 per 128 MiB task); the server does not list which files each task read, so this is not proven file by file | E-071, [ui_04](../work/reports/ui/ui_04_read_stage_slowest_tasks.png) |
-| Why are they slow? | Each sorts its rows by event id inside the task, to drop duplicate copies early; about 5 million rows do not fit in the task's sort memory, so each spills about 1.2 GB. All the stage's spill is in these tasks (median 0 B) | E-072, [ui_05b](../work/reports/ui/ui_05b_events_plan_sort_exchange.png) |
+| Why are they slow? | Each sorts its rows by event id inside the task, to drop duplicate copies early; about 5 million rows do not fit in the task's sort memory, so each spills about 1.2 GB, memory and disk spill counted together (at most 960 MiB in memory and 271 MiB on disk per task, E-072). All the stage's spill is in these tasks (median 0 B) | E-072, [ui_05b](../work/reports/ui/ui_05b_events_plan_sort_exchange.png) |
 | Do they make the stage longer? | **No.** Stage wall time = total task time ÷ 4 cores in every run (268.5 s = 1,073.9 / 4; 321.0 = 1,284.2 / 4; 275.3 = 1,101.0 / 4; triple 907.1 = 3,628.5 / 4). The large tasks start first and end by about 130 s of 268 to 321 s | E-071, [ui_03](../work/reports/ui/ui_03_read_stage_task_timeline.png) |
 | Does product skew show in any shuffle? | **No.** No shuffle stage meets the rule in any history or triple rebuild; the main shuffle (22 tasks) has a ratio of 1.1. The rebuild shuffles events by `event_id` and then for the write, never by product | E-071 |
 | What does adaptive execution do? | Merges 200 shuffle partitions into 5 to 22 tasks. Switched off, one month took median 197 s against 154 s with it on (+43 s) | E-072, E-074 |
@@ -63,7 +63,7 @@ I leave the work as Spark divides it: no salting, no extra repartitioning, defau
 ## Consequences
 
 - **What this buys:** no extra code, no extra shuffle, and a measured explanation of every slow task, so the reviewer's question "why are some tasks 100 times slower?" has an answer from Spark's own screens.
-- **What this costs:** the large read tasks spill about 1.2 GB each to disk (16.4 GiB in memory and 4.4 GiB on disk for the stage, E-072), work a better task size might avoid; the stage runs as long as its total work, about 270 to 320 s.
+- **What this costs:** the large read tasks spill about 1.2 GB each, memory and disk spill counted together (at most 960 MiB in memory and 271 MiB on disk per task; 16.4 GiB in memory and 4.4 GiB on disk for the stage; E-072), work a better task size might avoid; the stage runs as long as its total work, about 270 to 320 s.
 - **What it costs the client if I am wrong:** if a future export holds a few very large files, a task could start late and end after all the others; the stage, and the rebuild, would then take longer than its total work divided by four. The rebuild report prints each stage's slowest task, so it would show on the next run.
 - **What would make me revisit this:** a stage whose wall time clearly exceeds its total task time ÷ 4; a new step that groups or joins events by product inside the rebuild; the 20-minute target being missed with the read stage among the largest costs; 5B's streaming job, whose small batches behave differently.
 

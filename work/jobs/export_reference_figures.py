@@ -100,7 +100,7 @@ def main():
                          tables.run_log, tables.reconciliation)
     if absent:
         spark.stop()
-        sys.exit(f"Not found: {', '.join(absent)}. Build the tables first (README steps 7 and 9).")
+        sys.exit(f"Not found: {', '.join(absent)}. Build the tables first (README steps B2 and B4).")
     run_id = last_rebuild_run(spark, tables)
     if run_id is None:
         spark.stop()

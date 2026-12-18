@@ -8,7 +8,6 @@ in that module.
 from pyspark.sql import functions as F
 
 from kloudkart import raw, schemas
-from kloudkart.rules import WINDOW_END, WINDOW_START  # DR-23: the same window the pipeline keeps
 
 # How timestamps are printed in reports.
 TIME_FORMAT = "yyyy-MM-dd HH:mm:ss"

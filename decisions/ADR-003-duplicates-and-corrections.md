@@ -62,7 +62,7 @@ Every rule is general: a future re-sent file or export is handled the same way, 
 
 ## Consequences
 
-- **What this buys:** every raw row is accounted for: raw = curated + rejected for every source, checked by the rebuild before it finishes (E-035, E-061); the auditor's before and after is one query against a tagged snapshot; Finance's reasons are on all 1,884 corrected lines, added without rebuilding the history (E-050).
+- **What this buys:** every raw row is accounted for: raw = curated + rejected for every source, checked by the rebuild on each table after writing it, and a mismatch stops the run as failed (E-035, E-061); the auditor's before and after is one query against a tagged snapshot; Finance's reasons are on all 1,884 corrected lines, added without rebuilding the history (E-050).
 - **What this costs:** the event de-duplication is the rebuild's most expensive step: a shuffle of 107,922,805 rows, part of an events stage of 948 to 1,034 s (E-061, E-072); every rebuild makes two commits to `order_lines`; the original discount of a corrected line is not a column, only a time-travel query, which depends on the tag being kept.
 - **What it costs the client if I am wrong:** if two different events ever shared an `event_id`, one would be dropped as a duplicate (0 such cases today: every copy is identical, lead 2). If a newer export were ever wrong where the older was right, the wrong copy would win; the older one stays in the rejected table and can be recovered.
 - **What would make me revisit this:** an export where copies of the same line differ in more than `status`; Finance sending corrections with a new kind of reason; a re-sent file whose copies are not identical.

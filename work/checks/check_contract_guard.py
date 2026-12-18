@@ -21,11 +21,11 @@ as NULL by mistake), on copies in the same temporary folder:
      column: reading it the pipeline's way (raw.read_corrections, then
      raw.strict) must stop.
 
-Every stop of the contract check must name the offending file. The raw files
-are only read: their SHA-256 is compared before and after. The temporary
-folder is removed at the end, even after a failure, and checked gone. Each
-case runs on its own: one that crashes is reported as ERROR and the others
-still run.
+Every stop of the contract check must name the offending file, and cases 2
+to 4 must also name the changed column. The raw files are only read: their
+SHA-256 is compared before and after. The temporary folder is removed at the
+end, even after a failure, and checked gone. Each case runs on its own: one
+that crashes is reported as ERROR and the others still run.
 
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/checks/check_contract_guard.py
@@ -156,13 +156,17 @@ def expect_accepted(base):
     return sum(matched.values()) == 1, f"accepted as {matched}", next(iter(matched), None)
 
 
-def expect_stopped(base, path):
-    """The contract check stops, and its message names the offending file."""
+def expect_stopped(base, path, names=None):
+    """The contract check stops, and its message names the offending file (and, if given, the changed column).
+
+    names is text the first problem line must contain, such as "missing customer_id";
+    the detail is that line in full, so the report shows the exact message.
+    """
     try:
         contracts.classify(base, raw.ORDER_SHAPES)
     except contracts.ContractError as error:
-        first_problem = " ".join(str(error).split())[:300]
-        return str(path) in str(error), f"stopped: {first_problem}"
+        first_problem = str(error).split("\n  ")[1] if "\n  " in str(error) else str(error)
+        return str(path) in str(error) and (names is None or names in first_problem), f"stopped: {first_problem}"
     return False, "NOT stopped: the file was accepted"
 
 
@@ -197,10 +201,11 @@ def main():
                     return passed, detail
                 checks.run("1. unchanged copy accepted (control)", accepted)
                 checks.run(f"2. renamed column ({RENAMED_FROM} -> {RENAMED_TO}) stops the read",
-                           lambda: expect_stopped(*cases["renamed"]))
-                checks.run(f"3. dropped column ({DROPPED}) stops the read", lambda: expect_stopped(*cases["dropped"]))
+                           lambda: expect_stopped(*cases["renamed"], f"missing {RENAMED_FROM}"))
+                checks.run(f"3. dropped column ({DROPPED}) stops the read",
+                           lambda: expect_stopped(*cases["dropped"], f"missing {DROPPED}"))
                 checks.run(f"4. changed type ({RETYPED}: whole numbers -> decimals) stops the read",
-                           lambda: expect_stopped(*cases["retyped"]))
+                           lambda: expect_stopped(*cases["retyped"], f"{RETYPED} expected"))
                 checks.run("5. a CSV dropped beside the exports stops the read",
                            lambda: expect_stopped(*cases["stray_csv"]))
                 checks.run(f"6. a Parquet file in an unexpected folder ({UNEXPECTED_FOLDER}/) stops the read",

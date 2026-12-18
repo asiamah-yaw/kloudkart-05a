@@ -101,7 +101,7 @@ def main():
     if args.dataset == "history" and (args.keep_days < KEEP_DAYS or args.retain_last < RETAIN_LAST):
         sys.exit(f"Refused: on the full history keep at least {KEEP_DAYS} days and {RETAIN_LAST} snapshots "
                  "(drill 1's rollback needs them). Shorter retention is for dev and the experiment namespace only.")
-    busy = guards.others_running(__file__)
+    busy = guards.others_running()
     if busy:
         sys.exit("Another pipeline job is running; wait for it to finish:\n  " + "\n  ".join(busy))
 

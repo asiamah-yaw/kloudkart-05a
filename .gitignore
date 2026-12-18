@@ -17,7 +17,7 @@ work/spark-warehouse/
 metastore_db/
 derby.log
 
-# NEW: reports from the small dev dataset are for building only.
+# Reports from the small dev dataset are for building only.
 # Only reports from the full history dataset count as evidence (see the evidence register).
 work/reports/*_dev.txt
 

@@ -80,7 +80,7 @@ But a job writes its tables **one at a time** (order in section 1's table). A ru
    docker compose exec spark spark-submit /home/jovyan/work/jobs/rebuild_all.py --dataset history
    docker compose exec spark spark-submit /home/jovyan/work/checks/check_curated.py --dataset history
    ```
-   Go on to the next command only if the one before ends well: the smoke test with `All smoke steps passed`, the rebuild with `Run … succeeded` (two full rebuilds took 1,137 s and 1,190 s, E-035, E-045), the checks with `All checks passed` (18 checks). For a month run, see section 5; for `add_correction_reason` or `maintain_tables`, run the same command again (both are safe to repeat), then `check_curated`.
+   Go on to the next command only if the one before ends well: the smoke test with `All smoke steps passed`, the rebuild with `Run … succeeded` (three full rebuilds on the final code took 1,095 to 1,181 s, E-061), the checks with `All checks passed` (18 checks). For a month run, see section 5; for `add_correction_reason` or `maintain_tables`, run the same command again (both are safe to repeat), then `check_curated`.
 5. Run section 1 again. The verdict must be: every recent run finished, readers see no table version written after the last successful run. The stopped run stays listed as `NOT FINISHED`, older than the new success, so it is no longer flagged. Each table's `tags:` line must be the same as in the first report of step 1 (a rebuild keeps tags: rehearsed 2026-12-17).
 
 ## 3. Leftover files of a stopped write
@@ -142,10 +142,10 @@ Use it when one month must be written again **with the same cleaning rules**: a 
    docker compose exec spark spark-submit /home/jovyan/work/checks/check_month_equals_rebuild.py --dataset history --month 2026-03
    docker compose exec spark spark-submit /home/jovyan/work/checks/check_curated.py --dataset history
    ```
-   - The month job must end with `Run … succeeded` and `Rejected rows of the month match the rejected table: yes`. Measured: 188 to 212 s per month (E-041, E-050), so allow about 4 minutes.
+   - The month job must end with `Run … succeeded` and `Rejected rows of the month match the rejected table: yes`. Measured on the final code: 111 to 167 s per month (E-058, E-059, E-074), so allow about 3 minutes.
    - The month check must end with `All checks passed` (6 checks): the month's rows exactly as the last full rebuild wrote them, every other month the same number of rows.
    - `check_curated` must end with `All checks passed` (18 checks).
-3. If the month's data really changed (a damaged month put right), rebuild the promotion table too (README steps 9 and 10), since it reads the curated tables.
+3. If the month's data really changed (a damaged month put right), rebuild the promotion table too (README steps B4 and B5), since it reads the curated tables.
 4. Run section 1 again: clean verdict.
 
 ### If a month run is stopped part way
@@ -162,7 +162,7 @@ After section 1 confirms no job is running, list the leftovers of `events` and `
 ### Limits
 
 - An event arriving more than 7 days after the month ends would be missed by a month run; a full rebuild reads everything. The longest delay measured is 7 days (E-028 lead 11).
-- The 3-minute target is not met yet (188 to 212 s, E-041, E-050); tuning is in the measurement report.
+- The 3-minute target is met on every month tested with the final code (111 to 167 s, E-058, E-059, E-074).
 - Not yet rehearsed: a month run stopped part way. The steps above follow from how the job writes (two commits, events first).
 
 ## 6. A new export with a changed column (drill 2)
@@ -178,7 +178,8 @@ Every raw read goes through `work/kloudkart/raw.py`, which first checks every fi
 Any file that breaks a rule stops the run, listing every such file:
 
 ```
-Raw files that do not fit the expected exports: /tmp/kk_contract_guard_…/renamed/orders/export_date=2024-11-02/part-0.parquet matches no contract. Its columns: order_id string, line_no int, customer_ref bigint, product_id int, …
+Raw files that do not fit the expected exports:
+  /tmp/kk_contract_guard_gqxww_ow/renamed/orders/export_date=2024-11-02/part-0.parquet matches no contract. nearest ORDERS_V1: missing customer_id; unexpected customer_ref (bigint). Its columns: order_id string, line_no int, customer_ref bigint, product_id int, quantity int, unit_price_ghs decimal(12,2), discount_ghs decimal(12,2), promo_code string, order_ts timestamp_ntz, channel string, city string, status string, exported_at timestamp_ntz
 ```
 (the real message from the guard test, on a copy with `customer_id` renamed `customer_ref`; on a real export the path is under `/home/jovyan/data/history/`)
 

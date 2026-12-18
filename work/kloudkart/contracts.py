@@ -109,6 +109,23 @@ def layout_problems(folder):
     return problems
 
 
+def nearest_difference(columns, expected):
+    """How a file's columns differ from the contract they are closest to, in plain text.
+
+    columns is the file's (name, type) pairs; expected maps a contract name to
+    its pairs. The nearest contract shares the most (name, type) pairs; a tie
+    goes to the first. Example: "nearest ORDERS_V1: missing customer_id;
+    unexpected customer_ref (bigint)".
+    """
+    name = max(expected, key=lambda n: len(set(columns) & set(expected[n])))
+    found, wanted = dict(columns), dict(expected[name])
+    parts = [f"missing {c}" for c in wanted if c not in found]
+    parts += [f"unexpected {c} ({t.simpleString()})" for c, t in found.items() if c not in wanted]
+    parts += [f"{c} expected {wanted[c].simpleString()}, found {found[c].simpleString()}"
+              for c in wanted if c in found and found[c] != wanted[c]]
+    return f"nearest {name}: " + ("; ".join(parts) or "same columns in another order")
+
+
 def classify(folder, contracts):
     """Group every Parquet file under a source folder by the one contract it matches.
 
@@ -126,7 +143,8 @@ def classify(folder, contracts):
         matches = [name for name, wanted in expected.items() if wanted == columns]
         if len(matches) != 1:
             found = ", ".join(f"{n} {t.simpleString()}" for n, t in columns)
-            problems.append(f"{path} matches {matches or 'no contract'}. Its columns: {found}")
+            nearest = "" if matches else f" {nearest_difference(columns, expected)}."
+            problems.append(f"{path} matches {matches or 'no contract'}.{nearest} Its columns: {found}")
             continue
         groups[matches[0]]["files"].append(str(path))
         groups[matches[0]]["rows"] += rows

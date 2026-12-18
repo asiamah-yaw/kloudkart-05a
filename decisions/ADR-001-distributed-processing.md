@@ -20,8 +20,8 @@ What was measured (details in [runtime_report.md](../runtime_report.md)):
 | Engine and size | Today's volume | Triple volume |
 |---|---|---|
 | The analyst's Pandas script, 2 CPUs / 2 GiB | Killed after 26.1 s, out of memory; the largest scale that finishes is 0.0275 of the history, about 1/36 (E-043) | Not run: it fails at today's volume |
-| DuckDB 1.5.6, one process, 2 CPUs / 2 GiB | **333.8 s**, the same 3,717 figures as Spark (E-046) | **Out of memory** in all 4 runs, with 2 threads and with 1 thread: the duplicate count did not fit in its 1.5 GB limit after 3,622 to 4,478 MiB had spilled to disk (E-067, E-068) |
-| Spark 4.1.2 in local mode, one machine, 4 CPUs / 6 GiB | Full rebuild **1,095 to 1,181 s** (target 1,200 s: met); one month 123 to 147 s (target 180 s: met) (E-058, E-059, E-061) | Full rebuild **3,283 s**; December 320 to 338 s; every figure exactly 3 times today's (E-065, E-066) |
+| DuckDB 1.5.6, one process, 2 CPUs / 2 GiB | **333.8 s**, the same 3,717 figures as Spark (E-046) | **Out of memory** in all 4 runs, with 2 threads and with 1 thread: the duplicate count did not fit in its memory limit (`memory_limit = '1.5GB'`) after 3,622 to 4,478 MiB had spilled to disk (E-067, E-068) |
+| Spark 4.1.2 in local mode, one machine, 4 CPUs / 6 GiB | Full rebuild **1,095 to 1,181 s** (target 1,200 s: met); one month 123 to 167 s (target 180 s: met) (E-058, E-059, E-061, E-074) | Full rebuild **3,283 s**; December 320 to 338 s; every figure exactly 3 times today's (E-065, E-066) |
 
 ## Decision
 

@@ -148,7 +148,7 @@ def main():
     parser.add_argument("--month", required=True, help="the month to reprocess, as YYYY-MM")
     args = parser.parse_args()
 
-    busy = guards.others_running(__file__)
+    busy = guards.others_running()
     if busy:
         sys.exit("Another pipeline job is running; wait for it to finish:\n  " + "\n  ".join(busy))
     start, end = times.month_bounds(args.month)

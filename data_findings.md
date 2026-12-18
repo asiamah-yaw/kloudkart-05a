@@ -22,7 +22,7 @@ Every test lives in [work/diagnosis/](work/diagnosis/) and is run by `work/jobs/
 
 ## Reconciliation
 
-Raw rows are counted from the files themselves ([check_raw_contract_history.txt](work/reports/check_raw_contract_history.txt): Spark row counts equal the file footers for every source, E-027). Curated and rejected rows are **measured** in the tables the pipeline builds: the full rebuild stops unless, for every source, raw = curated + rejected, and writes every count with its reason to `lake.ops.reconciliation` and every rejected row to `lake.kk.rejected`. The figures below are from the latest rebuild ([rebuild_all_run3_history.txt](work/reports/rebuild_all_run3_history.txt), E-061); every rebuild since the first (E-035) gave the same counts in every bucket. Each rejected count was predicted by the diagnosis before the pipeline existed, and the rebuild matched every prediction.
+Raw rows are counted from the files themselves ([check_raw_contract_history.txt](work/reports/check_raw_contract_history.txt): Spark row counts equal the file footers for every source, E-027). Curated and rejected rows are **measured** in the tables the pipeline builds: after writing each table, the full rebuild counts its rows and stops unless, for every source, raw = curated + rejected (a stopped run is logged as failed; [runbooks/recovery.md](runbooks/recovery.md) section 4 puts its tables back), and writes every count with its reason to `lake.ops.reconciliation` and every rejected row to `lake.kk.rejected`. The figures below are from the latest rebuild ([rebuild_all_run3_history.txt](work/reports/rebuild_all_run3_history.txt), E-061); every rebuild since the first (E-035) gave the same counts in every bucket. Each rejected count was predicted by the diagnosis before the pipeline existed, and the rebuild matched every prediction.
 
 | Stage | Rows | Delta | Reason |
 |---|---|---|---|
@@ -104,7 +104,7 @@ Rows kept but flagged (not removed), measured in the same rebuild: order time mo
 - **What I did about it:** decision, applied by the cleaning pipeline: apply Finance's corrected discounts, once per line, with the before and after kept in the table's history. Mid-lab, Finance asked that every corrected line say why: each of the 1,884 lines now carries Finance's reason in `correction_reason`, added to the existing table without rebuilding the history; only March 2026 was rewritten and no amount moved (E-050).
 - **Residual risk:** Finance's rounding is used; it differs from a recalculation by at most 0.01 GHS on 13 lines.
 
-### F-07: Three days of events were delivered twice (Severity: Medium)
+### F-07: Five days of events (almost all of them 10 to 12 February 2026) were delivered twice (Severity: Medium)
 
 - **What it is:** events from 9 to 13 February 2026 arrived once in the normal daily folders and again in one extra file in the folder of 16 February 2026.
 - **How I detected it:** exact count of distinct `event_id` against rows (lead 2); the copies are identical and always in a different folder. Lead 25 traced every copy to the one extra file and to those event days.
@@ -153,7 +153,7 @@ Rows kept but flagged (not removed), measured in the same rebuild: order time mo
 
 - **What it is:** from 13 July to 13 October 2025 the new storefront wrote many small files a day.
 - **How I detected it:** files and rows per file by file name (lead 25).
-- **Scale:** 8,843 small files holding 12,578,600 rows, 1 to 2,391 rows each (average 1,422), against 355 later files averaging 167,823 rows. The small files are 96.1 % of the new storefront's 9,199 files (8,843 ÷ 9,199) and hold 17.3 % of its rows (12,578,600 ÷ 72,585,144).
+- **Scale:** 8,843 small files holding 12,578,600 rows, 1 to 2,391 rows each (average 1,422), against 355 later files averaging 167,823 rows and the 1 re-sent file of F-07. The small files are 96.1 % of the new storefront's 9,199 files (8,843 ÷ 9,199) and hold 17.3 % of its rows (12,578,600 ÷ 72,585,144).
 - **Effect on the client's number:** none. Every read of that period has to open thousands of files, which is slower.
 - **What I did about it:** the curated tables are written one file per day for events and one per month for order lines, and the maintenance job compacts any day that has more. Measured: one month in this small-file period takes longer than the largest month (August 2025 145 s against December 2025 130 s, E-058, E-059), and a deliberately fragmented month answered the 7-day question in 4.45 s against 0.72 s after compaction (E-052). Details in [runtime_report.md](runtime_report.md) and [ADR-002](decisions/ADR-002-curated-table-layout.md).
 - **Residual risk:** none for the numbers.

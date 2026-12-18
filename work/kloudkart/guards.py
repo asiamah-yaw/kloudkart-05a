@@ -46,10 +46,7 @@ def own_processes():
     return seen
 
 
-def others_running(script=None):
-    """The job commands running now in any process that is not this one or a parent of it, sorted, each once.
-
-    `script` (pass __file__) is kept so the jobs need not change; it is no longer used to filter.
-    """
+def others_running():
+    """The job commands running now in any process that is not this one or a parent of it, sorted, each once."""
     own = own_processes()
     return sorted({job for pid, job in job_processes().items() if pid not in own})

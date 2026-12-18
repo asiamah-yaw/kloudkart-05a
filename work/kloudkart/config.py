@@ -39,7 +39,7 @@ def dataset_root(name: str) -> Path:
         raise ValueError(f"Unknown dataset '{name}'. Choose one of: {', '.join(DATASETS)}.")
     root = DATASETS[name]
     if not root.is_dir():
-        how = "Make it first: jobs/make_triple.py" if name in DERIVED_SCALES else "Generate it first (see LAB_README.md, section 3)"
+        how = "Make it first: jobs/make_triple.py" if name in DERIVED_SCALES else "Generate it first (see README, setup step 5)"
         raise FileNotFoundError(f"{root} does not exist. {how}.")
     return root
 

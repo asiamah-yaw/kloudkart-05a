@@ -10,7 +10,7 @@
 2. "Stopwatch" is the wall-clock time of the whole command, Spark start-up included, taken by the shell around the command and logged in [wallclock_history.txt](work/reports/wallclock_history.txt). It is the headline figure. "Job total" is the job's own clock.
 3. A run during which the laptop locked or slept is void: Windows pauses the virtual machine, so the time is not the job's (E-046). Each timed block on the history was checked for this: stopwatch minus job total stayed at 5 to 15 s. The triple-volume runs have no stopwatch line (not captured), so only their job clock is reported.
 4. The full history is 107,923,388 events and 5,310,290 order lines (E-024). "Triple" is the same history copied three times with new ids (E-063).
-5. A setting or code change is kept only if its median beats the baseline median by more than the baseline's own spread, with identical answers (verdict 4.5).
+5. A setting or code change is kept only if its median beats the baseline median by more than the baseline's own spread, with identical answers (rule fixed before the runs).
 
 ## Target
 
@@ -29,7 +29,7 @@
 - **Warm or cold:** Spark caches nothing between runs; the operating system's file cache is not controlled, which is why runs alternate.
 - **Settings:** Spark's defaults, printed in every report: shuffle partitions 200, adaptive execution on (coalescing on, advisory partition size 64 MiB, skew join on), maxPartitionBytes 128 MiB, openCostInBytes 4 MiB. Three setting changes were measured; none beat the defaults, so none was kept (E-056, E-074).
 - **Machine use during runs:** plugged in, screen on; browser, Docker, an editor and a chat window open; Teams, Slack and Outlook closed.
-- **How to reproduce:** the commands in each evidence entry, or the README's run order; `tools/run_all.sh` runs the whole order in one command (E-073).
+- **How to reproduce:** the commands in each evidence entry, or the README's run order; `work/tools/run_all.sh` runs the rebuild path, README steps B1 to B8, in one command (E-073).
 
 ## Results
 
@@ -39,13 +39,14 @@
 | Full rebuild, history, before the layout change (E-035, E-045) | 2 | n/a | n/a | 1,205 s (stopwatch) | No: 1,137 s job time once, then 1,205 s stopwatch |
 | Month reprocess, December 2025, the largest month (E-059) | 3 | 130 s | n/a (3 runs) | **138 s** | **Yes** |
 | Month reprocess, August 2025, the slowest month (small files) (E-058) | 3 | 145 s | n/a (3 runs) | **147 s** | **Yes** |
+| Month reprocess, August 2025, final code, defaults, later session (E-074) | 3 | 154 s | n/a (3 runs) | **167 s** | **Yes** |
 | Month reprocess, July and November 2025 (E-058) | 1 each | 127 s and 111 s | n/a | n/a | Yes (single runs) |
 | Pandas baseline, full history (E-043) | 1 | n/a | n/a | killed after 26.1 s | **Fails**: out of memory while still reading the clickstream |
 | Pandas baseline, largest scale that finished: 0.0275 of the history (E-043) | 1 | 36.1 s | n/a | n/a | Survives at 3,116,902 rows, peak 1,963.0 MiB of 2,048 MiB |
 | DuckDB, full history, 2 CPUs / 2 GiB (E-046) | 1 valid | 333.8 s (stopwatch 335 s) | n/a | n/a | Same 3,717 figures as Spark; peak 1,961 MiB; 3,280 MiB spilled to disk |
 | Full rebuild at triple volume, Spark 4 CPUs / 6 GiB (E-065) | 1 | 3,283 s | n/a | 3,283 s | No, measured against today's 1,200 s target: 2.7 times over |
 | December 2025 at triple volume (E-066) | 3 | 326 s | n/a (3 runs) | 338 s | No, measured against today's 180 s target |
-| DuckDB at triple volume, 2 CPUs / 2 GiB (E-067, E-068) | 4 | n/a | n/a | stopped after 49 to 85 s | **Fails**: did not fit inside its 1.5 GB limit after 3,622 to 4,478 MiB had spilled to disk |
+| DuckDB at triple volume, 2 CPUs / 2 GiB (E-067, E-068) | 4 | n/a | n/a | stopped after 49 to 85 s | **Fails**: did not fit inside its memory limit (`memory_limit = '1.5GB'`) after 3,622 to 4,478 MiB had spilled to disk |
 
 ### Where and why the Pandas baseline fails (E-043)
 
@@ -69,12 +70,12 @@ The rebuild spends most of its time in the events stage (948 to 1,034 s of 1,078
 - **Read stage** ([ui_02](work/reports/ui/ui_02_read_stage_summary.png), [ui_04](work/reports/ui/ui_04_read_stage_slowest_tasks.png)): 303 tasks; the median task takes 0.5 s and reads 43,059 rows; the largest takes 58 s and reads 5,315,467 rows. The stage spilled 16.4 GiB in memory and 4.4 GiB to disk, **all of it in the large tasks** (median spill 0 B, max 960 MiB): about 5 million rows do not fit in one task's sort memory.
 - **Uneven tasks do not lengthen the stage** ([ui_03](work/reports/ui/ui_03_read_stage_task_timeline.png), [task_list_history.txt](work/reports/task_list_history.txt)): in all three rebuilds the stage's wall time equals its total task time divided by the 4 cores (268.5 s = 1,073.9 / 4; 321.0 = 1,284.2 / 4; 275.3 = 1,101.0 / 4). The large tasks start first and finish by about 130 s; small tasks keep the other cores busy.
 - **No skew in the shuffles:** no stage's largest shuffle read is over 5 times the median while that task runs over 10 % of the stage (E-071). The large shuffle (22 tasks after adaptive execution merged 200 partitions) has a ratio of 1.1.
-- **The raw events are read twice** per rebuild (stages 26 and 32, the same 299.3 MiB input each time, 684 to 738 task-seconds for the second read, E-061). This is the clearest remaining saving (see Caveats).
+- **The raw events are read twice** per rebuild (stages 26 and 32, the same input each time (Spark reports 299.3 MiB, a figure caveat 4 explains is not reliable for these reads), 684 to 738 task-seconds for the second read, E-061). This is the clearest remaining saving (see Caveats).
 
 ### Did the targets hold?
 
 - **20 minutes: met on the final layout and code, by a small margin.** The slowest of three rebuilds took 1,181 s, 19 s under 1,200 s (E-061). Before the layout change it was missed once (1,205 s, E-045). The margin is small, and the events stage varies by about 90 s between runs (948 to 1,034 s), so a slower day could miss it.
-- **3 minutes: met on every month tested with the final code.** The slowest month (August 2025, small-file period) took 142 to 147 s and the largest month (December 2025) 123 to 138 s (E-058, E-059). With the original code it was missed (247 s, E-054).
+- **3 minutes: met on every month tested with the final code.** The slowest month (August 2025, small-file period) took 142 to 167 s (E-058, E-074) and the largest month (December 2025) 123 to 138 s (E-059). With the original code it was missed (247 s, E-054).
 - **At triple volume, on the same one machine: both are missed** (3,283 s; 320 to 338 s). The brief's targets are for today's volume; whether Kloud Kart could accept these times at triple volume is not known (see [ADR-001](decisions/ADR-001-distributed-processing.md)).
 
 ## Before / after
@@ -89,8 +90,8 @@ Tuning rows, each on the full history, with identical answers on both sides (mon
 | Adaptive execution on (default) against off (setting, August 2025, final code, 3 settings in rotating order; E-074) | on: median 154 s (148 to 167) | off: median 197 s (186 to 200) | **+43 s with it off**, beyond the 19 s spread. Without it every shuffle keeps 200 partitions: the de-duplication and the write run 200 mostly tiny tasks instead of 5 to 8, and the order-lines stage takes 44 to 51 s instead of 18 to 19 s. **Kept on** |
 | Read-task size: maxPartitionBytes 128 MiB (default) against 32 MiB (setting, same session; E-074) | median 154 s; read stage 114 tasks | median 178 s (174 to 181); read stage 456 tasks | **+24 s**, beyond the spread: more, smaller tasks cost more start-up; events stage 112–126 s → 134–137 s. **Not kept**. August has no large old-format files and no spill, so this does not test the spill of the full rebuild's large read tasks |
 | Curated events: month partitions → day partitions (layout; full rebuild, E-045 → E-061) | 1,190 s job, 1,205 s stopwatch | 1,095 to 1,181 s stopwatch | Events stage 1,044 s → 948 to 1,034 s |
-| Adwoa's 7-day question: month files → day files (layout A/B, 6 alternating pairs; E-062) | median 1.11 s; 5,430,484 rows and 97.5 MiB read | median 0.82 s; 1,191,466 rows and 18.3 MiB read | −0.25 s; 78 % fewer rows read |
-| Adwoa's 90-day question: month files → day files (same A/B; E-062) | median 3.65 s; 3 files, 8 tasks | median 5.17 s; 90 files, 50 tasks | **+1.42 s**, slower in 6 of 6 pairs: 90 small day files cost more to open than 3 large month files |
+| Adwoa's 7-day question: month files → day files (layout A/B, 6 alternating pairs; E-062) | median 1.11 s; 5,430,484 rows and 97.5 MiB read | median 0.82 s; 1,191,466 rows and 18.3 MiB read | −0.25 s (median of the six paired differences); 78 % fewer rows read |
+| Adwoa's 90-day question: month files → day files (same A/B; E-062) | median 3.65 s; 3 files, 8 tasks | median 5.17 s; 90 files, 50 tasks | **+1.42 s** (median of the six paired differences), slower in 6 of 6 pairs: 90 small day files cost more to open than 3 large month files |
 | Small files → compacted (September 2026, 7-day question; E-052) | 3,000 files, 4.45 s | 30 files, 0.72 s | −84 %; same answer |
 | Compression: zstd (in use) against snappy and gzip (September 2026, 6 orderings; E-070) | zstd 69.14 MiB; 7-day 0.50 s; whole-month scan 2.23 s | snappy 95.91 MiB (+38.7 %), 0.41 s, 2.04 s; gzip 68.30 MiB (−1.2 %), 0.53 s, 2.46 s | Read times inside the noise: **keep zstd** |
 
@@ -98,7 +99,7 @@ The same maintenance run on the small-files experiment table also expired snapsh
 
 ## Caveats
 
-1. **Single runs** where stated: the two baseline rebuilds before the layout change, the option-A pair (247 s → 203 s, a 44 s gap against a month-run noise of about 30 s, E-056), the triple rebuild, and July and November 2025. Month times drift between sessions: the same code and settings gave a median of 145 s at 10:10 (E-058) and 154 s at 18:12 (E-074), which is why every comparison is made within one session.
+1. **Single runs** where stated: the two baseline rebuilds before the layout change, the compute-the-cleaning-once pair (247 s → 203 s, a 44 s gap against a month-run noise of about 30 s, E-056), the triple rebuild, and July and November 2025. Month times drift between sessions: the same code and settings gave a median of 145 s at 10:10 (E-058) and 154 s at 18:12 (E-074), which is why every comparison is made within one session.
 2. **One slow block is excluded:** on 2026-12-16 at 13:22 to 13:44 every step ran about twice as long as usual with no change to its work (E-048); its times are not used.
 3. **Not tested:** `spark.sql.shuffle.partitions` other than 200 (adaptive execution already merges them, E-072, E-074), and smaller read tasks **in the full rebuild**, where the large old-format files spill (E-074 tested them on one month without large files). Removing the second read of the raw events in the rebuild (about 700 task-seconds) is measured as a cost but not built.
 4. **Spark's input-byte figures for the raw reads are not reliable** in this setup (a task reading 5 million rows shows a few KiB), so file sizes and row counts are used instead (E-071, E-072).

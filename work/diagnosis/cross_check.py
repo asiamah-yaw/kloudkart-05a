@@ -7,7 +7,7 @@ the events just outside the window (follow-up to leads 2, 11, 12, 23 and 24).
 """
 from pyspark.sql import functions as F
 
-from diagnosis.sources import WINDOW_END, WINDOW_START
+from kloudkart.rules import WINDOW_END, WINDOW_START  # DR-23: the same window the pipeline keeps
 from kloudkart.findings import BULK_CUSTOMER, RESENT_EXPORTS
 from kloudkart.reports import number, table
 

@@ -4,7 +4,8 @@ Leads 2, 5, 10, 11, 12, 16 and 19.
 """
 from pyspark.sql import functions as F
 
-from diagnosis.sources import TIME_FORMAT, WINDOW_END, WINDOW_START, differing_columns
+from diagnosis.sources import TIME_FORMAT, differing_columns
+from kloudkart.rules import WINDOW_END, WINDOW_START  # DR-23: the same window the pipeline keeps
 from kloudkart.reports import number, table
 
 # Days either side of where profile_values showed the old system handing over (E-030).

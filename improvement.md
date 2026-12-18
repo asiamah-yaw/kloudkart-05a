@@ -21,7 +21,7 @@ Two parts of the answer are easy to lose in a query result:
 
 ## What I built
 
-A read-only page, [work/app/promotion_page.py](work/app/promotion_page.py) (214 lines), run in the existing pandas container (2 CPUs, 2 GiB) and opened in a browser on the lab machine. The start command is in the file's header.
+A read-only page, [work/app/promotion_page.py](work/app/promotion_page.py) (250 lines), run in the existing pandas container (2 CPUs, 2 GiB) and opened in a browser on the lab machine. The start command is in the file's header.
 
 - **A promotion picker** for all 74 promotions, by name, date and code.
 - **A switch for the large account:** left out (the default, as in the memo) or included. The sentence beside the chart always gives the other answer too.
@@ -49,8 +49,8 @@ Screenshots: [the top of the page](work/reports/ui/ui_08a_promotion_page_top.png
 
 ## What it cost
 
-- **Code:** one file, 214 lines. No change to the lab's own files and no new container: it uses the pandas container the brief already provides.
-- **Dependencies:** Streamlit 1.68.0 and the 33 packages it needs, pinned in [work/app/requirements.txt](work/app/requirements.txt), installed into `work/.deps/` (460 MB, not committed). The install command is in [VERSIONS.md](VERSIONS.md); the start command is in the page's header.
+- **Code:** one file, 250 lines. No change to the lab's own files and no new container: it uses the pandas container the brief already provides.
+- **Dependencies:** Streamlit 1.68.0 and the 33 packages it needs, pinned in [work/app/requirements.txt](work/app/requirements.txt), installed into `work/.deps/` (460 MB, E-075, not committed). The install command is in [VERSIONS.md](VERSIONS.md); the start command is in the page's header.
 - **One start-up flag that is easy to forget:** Streamlit installed outside the usual package folder starts in development mode and shows "Not Found". The run command includes `--global.developmentMode false` (E-075).
 - **Speed:** the first load took about a minute on the lab machine, while the libraries are read through the Windows shared folder (observed, not timed). After that the page responds at once.
 

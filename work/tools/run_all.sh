@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# The whole run order in one command (README "Run order"): each step is its own
+# The rebuild path in one command (README "Run order", steps B1 to B8): smoke
+# test, full rebuild, rule checks, promotion-performance table and its checks,
+# table state, table maintenance, figures export. Each step is its own
 # spark-submit, in order, and the run stops at the first step that fails, so a
 # later step never runs on a broken earlier result. Every job still writes its
 # own report to work/reports/<job>_<dataset>.txt; this script adds a short
@@ -7,7 +9,7 @@
 #
 # Run (spark container):
 #     docker compose exec spark bash /home/jovyan/work/tools/run_all.sh dev
-#     docker compose exec spark bash /home/jovyan/work/tools/run_all.sh history   (about 25 minutes, estimate)
+#     docker compose exec spark bash /home/jovyan/work/tools/run_all.sh history   (about 25 minutes, an estimate: not timed on history)
 set -u -o pipefail
 
 DATASET="${1:-}"
@@ -25,6 +27,8 @@ STEPS=(
   "promotion-performance table|$W/jobs/build_promotion_performance.py --dataset $DATASET"
   "promotion-performance checks|$W/checks/check_promotion_performance.py --dataset $DATASET"
   "table state (nothing half-written)|$W/tools/table_state.py --dataset $DATASET"
+  "table maintenance (compaction, snapshot expiry, before-corrections tag)|$W/jobs/maintain_tables.py --dataset $DATASET"
+  "figures export (read by the promotion page and the DuckDB comparison)|$W/jobs/export_reference_figures.py --dataset $DATASET"
 )
 
 {

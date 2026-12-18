@@ -29,6 +29,7 @@ import streamlit as st
 FIGURES = Path("/home/jovyan/work/reports/figures_spark_history.csv")
 CALENDAR = Path("/home/jovyan/data/history/reference/promotions.csv")
 EXPORT_REPORT = Path("/home/jovyan/work/reports/export_reference_figures_history.txt")
+CALENDAR_COLUMNS = ["promo_code", "promo_name", "category", "discount_pct", "starts_at_local", "ends_at_local"]
 MEASURES = [("views", "Views"), ("cart_adds", "Cart adds"), ("purchases", "Purchases"),
             ("orders", "Orders"), ("revenue_primary_ghs", "Revenue (GHS)")]
 ACCENT, NAVY = "#257de0", "#163a6b"
@@ -82,7 +83,8 @@ def load():
     rows = raw[raw["section"] == "promotion"].pivot(index="key", columns="measure", values="value")
     rows.index = rows.index.str.split("|", expand=True).set_names(["promo_code", "bulk"])
     numeric = [c for c in rows.columns if c != "baseline_weeks_used"]
-    rows[numeric] = rows[numeric].apply(pd.to_numeric, errors="coerce")
+    # The export writes a missing value as the text "null"; any other value that is not a number stops the page.
+    rows[numeric] = rows[numeric].mask(rows[numeric] == "null").apply(pd.to_numeric, errors="raise")
     calendar = pd.read_csv(CALENDAR, dtype=str).set_index("promo_code")
     exported = export_time()
     return rows.reset_index(), calendar, exported
@@ -179,7 +181,17 @@ def main():
                  + "\n\nGenerate the history first (README setup step 5), then export the figures "
                    "(README step B8, `export_reference_figures.py --dataset history`).")
         st.stop()
-    rows, calendar, exported = load()
+    absent = [c for c in CALENDAR_COLUMNS if c not in pd.read_csv(CALENDAR, dtype=str, nrows=0).columns]
+    if absent:
+        st.error(f"The promotion calendar `{CALENDAR}` has no column " + ", ".join(f"`{c}`" for c in absent)
+                 + ". The page reads these columns and cannot start without them.")
+        st.stop()
+    try:
+        rows, calendar, exported = load()
+    except ValueError as error:
+        st.error(f"`{FIGURES}` holds a figure that is not a number: {error}. "
+                 "Export the figures again (README step B8).")
+        st.stop()
     st.markdown('<div class="hero"><div class="eyebrow">Kloud Kart · promotions, October 2024 to September 2026'
                 '</div><h1>What each promotion did</h1><div class="subtitle">Each promotion against the same '
                 'hours on the same weekday in the four weeks before, using only weeks with no other promotion '

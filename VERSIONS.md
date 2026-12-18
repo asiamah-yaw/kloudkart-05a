@@ -12,7 +12,7 @@ Every figure in this repo was produced on the machine and versions below. Each v
 | Docker Compose | v5.8.1 | `docker compose version` | 2026-12-14 |
 | CPUs and memory available to Docker | 8 CPUs, 16,653,115,392 bytes | `docker info --format "CPUs={{.NCPU}} Memory={{.MemTotal}}"` | 2026-12-14 |
 | Git (host) | 2.56.0.windows.4 | `git --version` | 2026-12-14 |
-| Python (host, for `tools/`) | 3.15.2 | `python --version` | 2026-12-14 |
+| Python (host, only for the token command in README setup step 3) | 3.15.2 | `python --version` | 2026-12-14 |
 | Operating system | Microsoft Windows 11 Business | `(Get-CimInstance Win32_OperatingSystem).Caption` | 2026-12-15 |
 
 ## Inside the containers
@@ -51,9 +51,9 @@ Set by the lab's `docker-compose.yml` and never changed.
 
 | Service | CPUs | Memory | Swap |
 |---|---|---|---|
-| spark | 4 | 6 GB | none (`memswap_limit` equals `mem_limit`) |
-| pandas (baseline) | 2 | 2 GB | none |
-| spark-history | 1 | 1 GB | not set |
+| spark | 4 | 6 GiB (compose `mem_limit: 6g`) | none (`memswap_limit` equals `mem_limit`) |
+| pandas (baseline) | 2 | 2 GiB | none |
+| spark-history | 1 | 1 GiB | not set |
 
 ## Lab bundle as delivered
 

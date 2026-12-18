@@ -157,7 +157,7 @@ def main():
     parser.add_argument("--dataset", choices=sorted(config.DATASETS), required=True)
     args = parser.parse_args()
 
-    busy = guards.others_running(__file__)
+    busy = guards.others_running()
     if busy:
         sys.exit("Another pipeline job is running; wait for it to finish:\n  " + "\n  ".join(busy))
     root = config.dataset_root(args.dataset)

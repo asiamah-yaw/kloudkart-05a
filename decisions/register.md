@@ -90,11 +90,11 @@ Every important decision, with its reason, the alternative, the trade-off, the e
 ### DR-09: Documents use the course templates' headings exactly
 | Item | Explanation |
 |---|---|
-| Decision | Every ADR, the findings, the memo, the improvement and the measurement report copy their headings from the course's shared templates. Five ADRs. |
+| Decision | Every ADR, the findings, the memo, the improvement and the measurement report copy their headings from the course's shared templates. Six ADRs. |
 | Reason | Reviewers mark against those headings; the brief asks for four to six ADRs. |
 | Alternative | Own section lists; a copy of the templates kept in the repository (planned, not kept: one more file to keep in step, with no reader). |
 | Trade-off | Headings copied by hand each time. |
-| Evidence | The five ADRs and the four documents at the root. |
+| Evidence | The six ADRs and the four documents at the root. |
 | Limitation | Nothing forces the headings; they are checked in the pre-submission pass. |
 
 ### DR-10: Repository in a plain local folder, Git and GitHub as the sync
@@ -205,7 +205,7 @@ Each is written into `kloudkart/rules.py` with the cleaning step that uses it.
 | Evidence | E-028 lead 2: 429,495 ids twice, copies identical. E-032 c: all copies in one re-sent file. Old ids start `E`, new ids `ev` (E-030), so the two systems never share an id. |
 | Limitation | Two different events wrongly given the same id would lose one; 0 such cases found. |
 
-### DR-20: App order times: corrected per order, recorded time kept **ADR-003**
+### DR-20: App order times: corrected per order, recorded time kept **ADR-006**
 | Item | Explanation |
 |---|---|
 | Decision | For an order whose purchase event is 58 to 62 minutes before `order_ts`, subtract one hour. Keep the original value in `order_ts_recorded`. |
@@ -378,7 +378,7 @@ Each is written into `kloudkart/rules.py` with the cleaning step that uses it.
 | Reason | The brief asks for the change without rebuilding two years; an in-place layout change rewrites nothing. Only events are large enough to gain. Category is not a column of `events` (it comes from `products`), and Adwoa groups by category rather than filtering on one, so a category layout would skip nothing. |
 | Alternative | (B) Both tables by day. (C) No layout change, rows sorted inside each month. A full rebuild into the new layout, which the brief rules out. |
 | Trade-off | Many more, smaller event files; old files keep the month layout until rewritten. |
-| Evidence | E-048 (in place, same snapshot, nothing rewritten); E-049, E-062: same answers; on the fully day-partitioned table the 7-day question is 0.25 s faster and the 90-day question 1.42 s slower; E-052 (compacted to 730 day files). |
+| Evidence | E-048 (in place, same snapshot, nothing rewritten); E-049, E-062: same answers; on the fully day-partitioned table the 7-day question is 0.25 s faster and the 90-day question 1.42 s slower (medians of the six paired differences); E-052 (compacted to 730 day files). |
 | Limitation | The 90-day cost is stated next to the 7-day gain in ADR-002. |
 
 ### DR-37: Mid-lab change 2: every corrected line carries Finance's reason, added in place **ADR-003**
@@ -403,7 +403,7 @@ Each is written into `kloudkart/rules.py` with the cleaning step that uses it.
 
 ## Measurement and tuning decisions
 
-### DR-39: The month job computes its cleaning once and cleans only the order lines near the month **ADR-004**
+### DR-39: The month job computes its cleaning once and cleans only the order lines near the month (runtime report, tuning rows)
 | Item | Explanation |
 |---|---|
 | Decision | (1) In `reprocess_month.py` only, the shared intermediate results of the cleaning are kept once computed with `localCheckpoint`, so the write, the counts and the rejected-rows comparison use one computation. (2) Before cleaning, the month job keeps only the order lines recorded within one day of the month; every export is still read and contract-checked. The full rebuild uses neither. |

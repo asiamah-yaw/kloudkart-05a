@@ -19,7 +19,7 @@ What was measured on the full history:
 | Question or job | Month files | Day files | Source |
 |---|---|---|---|
 | 7-day question, events | 1 file, 97.5 MiB, 5,430,484 rows read, median 1.11 s | 7 files, 18.3 MiB, 1,191,466 rows read, median 0.82 s | E-062 |
-| 90-day question, events | 3 files, 8 tasks, median 3.65 s | 90 files, 50 tasks, median 5.17 s (+1.42 s, slower in 6 of 6 pairs) | E-062 |
+| 90-day question, events | 3 files, 8 tasks, median 3.65 s | 90 files, 50 tasks, median 5.17 s (+1.42 s, median of the six paired differences, slower in 6 of 6 pairs) | E-062 |
 | Full rebuild, events stage | 1,014 to 1,044 s | 948 to 1,034 s | E-035, E-045, E-061 |
 | Fragmented month (3,000 files) against compacted (30 files), 7-day question | 4.45 s | 0.72 s, same answer | E-052 |
 | Compression of one month, 30 day files | zstd 69.14 MiB; snappy 95.91 MiB (+38.7 %); gzip 68.30 MiB (−1.2 %); read times inside the noise | | E-070 |
@@ -28,14 +28,14 @@ What was measured on the full history:
 
 I store `events` partitioned by day of `event_ts` and `order_lines` by month of the corrected `order_ts`, keep about one file per partition through the maintenance job's compaction, and keep Iceberg's zstd compression. The events table was changed from month to day in place, without rewriting any file; later rebuilds write the day layout directly (DR-36, E-048).
 
-This makes Adwoa's 90-day question, which the brief says is now most of her questions, about 1.4 s slower than on month files (5.17 s against 3.65 s, E-062). I accept that cost for three reasons: the 7-day question reads 78 % fewer rows and is faster (0.82 s against 1.11 s, E-062); the 5B pipeline reads recent days, which day partitions let it pick out exactly; and the full rebuild's events stage got faster, not slower (E-061). The 90-day cost comes from opening 90 small files in 50 tasks instead of 3 files in 8 tasks (E-062); reducing it is listed under "What would make me revisit this".
+This makes Adwoa's 90-day question, which the brief says is now most of her questions, about 1.4 s slower than on month files (median of the paired differences; medians 5.17 s against 3.65 s, E-062). I accept that cost for three reasons: the 7-day question reads 78 % fewer rows and is faster (0.82 s against 1.11 s, E-062); the 5B pipeline reads recent days, which day partitions let it pick out exactly; and the full rebuild's events stage got faster, not slower (E-061). The 90-day cost comes from opening 90 small files in 50 tasks instead of 3 files in 8 tasks (E-062); reducing it is listed under "What would make me revisit this".
 
 ## Alternatives considered
 
 ### Alternative A: Keep month partitions for both tables (the first layout)
 
 - **How it would work:** 24 month partitions per table; the month reprocess replaces exactly one.
-- **Why it is attractive:** fewer, larger files: the 90-day question reads 3 files in 8 tasks and is 1.42 s faster (3.65 s against 5.17 s, E-062); the month reprocess maps to one partition.
+- **Why it is attractive:** fewer, larger files: the 90-day question reads 3 files in 8 tasks and is 1.42 s faster (median of the paired differences; medians 3.65 s against 5.17 s, E-062); the month reprocess maps to one partition.
 - **Why rejected:** Adwoa's short questions read whole months: the 7-day question reads 4.6 times the rows it needs (5,430,484 against 1,191,466, E-062). 5B will read recent days, which a month layout cannot skip to. The 90-day cost of day files is real but small (1.42 s on a 5 s question) and is stated, not hidden.
 
 ### Alternative B: Day partitions for order lines too
