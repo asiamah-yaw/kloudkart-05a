@@ -307,7 +307,7 @@ Each is written into `kloudkart/rules.py` with the cleaning step that uses it.
 | Alternative | Drop the table, then create it. |
 | Trade-off | Tables are replaced one at a time, so after a crash some can be from the new run and some from the old; `ops.run_log` shows which run finished. |
 | Evidence | E-037, E-053: runs killed part way left no half table; the tables already replaced were set back. |
-| Limitation | The `lake` catalog is a file-system catalog: safe for one writer at a time only. |
+| Limitation | The `lake` catalog is a file-system catalog: safe for one writer at a time only. Enforced by `kloudkart/guards.py` in every job that writes curated or ops tables: a job refuses to start while any other pipeline job runs, including another run of itself (E-076, E-078). |
 
 ### DR-30: One month reprocessed by overwriting its partition
 | Item | Explanation |
