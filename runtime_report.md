@@ -94,6 +94,8 @@ Tuning rows, each on the full history, with identical answers on both sides (mon
 | Small files → compacted (September 2026, 7-day question; E-052) | 3,000 files, 4.45 s | 30 files, 0.72 s | −84 %; same answer |
 | Compression: zstd (in use) against snappy and gzip (September 2026, 6 orderings; E-070) | zstd 69.14 MiB; 7-day 0.50 s; whole-month scan 2.23 s | snappy 95.91 MiB (+38.7 %), 0.41 s, 2.04 s; gzip 68.30 MiB (−1.2 %), 0.53 s, 2.46 s | Read times inside the noise: **keep zstd** |
 
+The same maintenance run on the small-files experiment table also expired snapshots and removed orphan files: 31 snapshots to 3, 29 manifest lists removed, 3 orphan files removed ([work/reports/maintain_tables_experiment.txt](work/reports/maintain_tables_experiment.txt), E-052).
+
 ## Caveats
 
 1. **Single runs** where stated: the two baseline rebuilds before the layout change, the option-A pair (247 s → 203 s, a 44 s gap against a month-run noise of about 30 s, E-056), the triple rebuild, and July and November 2025. Month times drift between sessions: the same code and settings gave a median of 145 s at 10:10 (E-058) and 154 s at 18:12 (E-074), which is why every comparison is made within one session.

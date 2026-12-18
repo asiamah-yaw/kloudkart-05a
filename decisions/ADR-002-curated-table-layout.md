@@ -28,6 +28,8 @@ What was measured on the full history:
 
 I store `events` partitioned by day of `event_ts` and `order_lines` by month of the corrected `order_ts`, keep about one file per partition through the maintenance job's compaction, and keep Iceberg's zstd compression. The events table was changed from month to day in place, without rewriting any file; later rebuilds write the day layout directly (DR-36, E-048).
 
+This makes Adwoa's 90-day question, which the brief says is now most of her questions, about 1.4 s slower than on month files (5.17 s against 3.65 s, E-062). I accept that cost for three reasons: the 7-day question reads 78 % fewer rows and is faster (0.82 s against 1.11 s, E-062); the 5B pipeline reads recent days, which day partitions let it pick out exactly; and the full rebuild's events stage got faster, not slower (E-061). The 90-day cost comes from opening 90 small files in 50 tasks instead of 3 files in 8 tasks (E-062); reducing it is listed under "What would make me revisit this".
+
 ## Alternatives considered
 
 ### Alternative A: Keep month partitions for both tables (the first layout)
@@ -64,8 +66,8 @@ I store `events` partitioned by day of `event_ts` and `order_lines` by month of 
 
 - **What this buys:** short questions read about a fifth of the rows (E-062); the full rebuild's events stage got faster, not slower (E-061); the layout change cost no rewrite of history (E-048); 5B can read recent days by partition.
 - **What this costs:** about 730 event files of about 2 MiB each (median 2.12 MiB, E-052), so a 90-day question opens 90 files and is 1.42 s slower than on month files (E-062); a month reprocess now writes about 30 files instead of one.
-- **What it costs the client if I am wrong:** if Adwoa's questions turn out to be mostly 90-day or longer, each takes about 1.4 s more than it would on month files; nothing is lost, and the month version stays readable under the tag `pre_m1_month_layout` (E-049).
-- **What would make me revisit this:** Adwoa's question mix moving to long periods; a measurement of Alternative C showing month files sorted by day are as fast for short questions; daily files shrinking further if traffic drops, which would call for compaction into fewer, larger files.
+- **What it costs the client if I am wrong:** Adwoa's 90-day questions, which are most of her questions, each take about 1.4 s longer than on month files (E-062). If that matters more to her than the short-period and 5B gains, the month layout can be put back in place with the same kind of change used here (replacing the partition field again, then compaction), with no rebuild of history; this reverse change was not run. The month version also stays readable under the tag `pre_m1_month_layout` (E-049).
+- **What would make me revisit this:** a measured way to bring the 90-day question back to month-file speed on day files, for example Iceberg's read-split settings packing the 90 day files into fewer tasks, or Alternative C (not measured); Adwoa's question mix moving to long periods; a measurement of Alternative C showing month files sorted by day are as fast for short questions; daily files shrinking further if traffic drops, which would call for compaction into fewer, larger files.
 
 ## What this survives
 

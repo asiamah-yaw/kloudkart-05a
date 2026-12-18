@@ -20,6 +20,8 @@ ops.reconciliation; the run is logged in ops.run_log ("started", then
 The report states the Spark settings used, the time including Spark's
 start-up against the 20-minute target, and the stages with the most task
 time with their task-time spread (kloudkart/spark_metrics.py).
+It refuses to start while another pipeline job is running (one writer at
+a time, DR-29).
 
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/jobs/rebuild_all.py --dataset dev
@@ -34,7 +36,9 @@ import sys  # noqa: E402
 
 from pyspark.sql import functions as F  # noqa: E402
 
-from kloudkart import clean_events, clean_orders, config, corrections, raw, rejects, spark_metrics, tables as tbl  # noqa: E402
+from kloudkart import (  # noqa: E402
+    clean_events, clean_orders, config, corrections, guards, raw, rejects, spark_metrics, tables as tbl,
+)
 from kloudkart.reports import Report, number  # noqa: E402
 from kloudkart.runlog import Run, ensure_tables  # noqa: E402
 from kloudkart.session import get_spark  # noqa: E402
@@ -159,6 +163,9 @@ def main():
     parser.add_argument("--dataset", choices=sorted(config.DATASETS), required=True)
     args = parser.parse_args()
 
+    busy = guards.others_running(__file__)
+    if busy:
+        sys.exit("Another pipeline job is running; wait for it to finish:\n  " + "\n  ".join(busy))
     root = config.dataset_root(args.dataset)
     spark = get_spark("rebuild_all")
     tables = tbl.for_dataset(args.dataset)

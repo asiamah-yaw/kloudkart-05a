@@ -44,7 +44,7 @@ Screenshots: [the top of the page](work/reports/ui/ui_08a_promotion_page_top.png
 ## What it cost
 
 - **Code:** one file, 214 lines. No change to the lab's own files and no new container: it uses the pandas container the brief already provides.
-- **Dependencies:** Streamlit 1.68.0 and the 33 packages it needs, pinned in [work/reports/streamlit_dependencies.txt](work/reports/streamlit_dependencies.txt), installed into `work/.deps/` (460 MB, not committed). The install command is in [VERSIONS.md](VERSIONS.md); the start command is in the page's header.
+- **Dependencies:** Streamlit 1.68.0 and the 33 packages it needs, pinned in [work/app/requirements.txt](work/app/requirements.txt), installed into `work/.deps/` (460 MB, not committed). The install command is in [VERSIONS.md](VERSIONS.md); the start command is in the page's header.
 - **One start-up flag that is easy to forget:** Streamlit installed outside the usual package folder starts in development mode and shows "Not Found". The run command includes `--global.developmentMode false` (E-075).
 - **Speed:** the first load took about a minute on the lab machine, while the libraries are read through the Windows shared folder (observed, not timed). After that the page responds at once.
 

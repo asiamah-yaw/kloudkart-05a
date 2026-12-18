@@ -35,6 +35,8 @@ with the rejected table. check_month_equals_rebuild.py then proves the month
 equals what the full rebuild wrote. The curated tables must exist: the full
 rebuild comes first, and order_lines must have its reason column (written by
 the rebuild, or added in place by jobs/add_correction_reason.py).
+It refuses to start while another pipeline job is running (one writer at
+a time, DR-29).
 
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/jobs/reprocess_month.py --dataset dev --month 2026-02
@@ -51,7 +53,9 @@ from functools import reduce  # noqa: E402
 
 from pyspark.sql import functions as F  # noqa: E402
 
-from kloudkart import clean_events, clean_orders, config, corrections, raw, rules, spark_metrics, tables as tbl, times  # noqa: E402
+from kloudkart import (  # noqa: E402
+    clean_events, clean_orders, config, corrections, guards, raw, rules, spark_metrics, tables as tbl, times,
+)
 from kloudkart.reports import Report, number  # noqa: E402
 from kloudkart.runlog import Run, ensure_tables  # noqa: E402
 from kloudkart.session import get_spark  # noqa: E402
@@ -144,6 +148,9 @@ def main():
     parser.add_argument("--month", required=True, help="the month to reprocess, as YYYY-MM")
     args = parser.parse_args()
 
+    busy = guards.others_running(__file__)
+    if busy:
+        sys.exit("Another pipeline job is running; wait for it to finish:\n  " + "\n  ".join(busy))
     start, end = times.month_bounds(args.month)
     if start < times.parse(rules.WINDOW_START) or end > times.parse(rules.WINDOW_END):
         sys.exit(f"{args.month} is outside the two years ({rules.WINDOW_START[:7]} to before {rules.WINDOW_END[:7]}).")

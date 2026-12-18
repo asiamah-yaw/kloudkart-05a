@@ -7,7 +7,7 @@
 #
 # Run (spark container):
 #     docker compose exec spark bash /home/jovyan/work/tools/run_all.sh dev
-#     docker compose exec spark bash /home/jovyan/work/tools/run_all.sh history   (about 25 minutes)
+#     docker compose exec spark bash /home/jovyan/work/tools/run_all.sh history   (about 25 minutes, estimate)
 set -u -o pipefail
 
 DATASET="${1:-}"

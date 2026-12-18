@@ -19,7 +19,7 @@ then open http://localhost:8501. Streamlit treats a copy installed outside site-
 (as in work/.deps) as its own source code and starts in development mode, where it
 serves no page; --global.developmentMode false turns that off.
 """
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 import altair as alt
@@ -28,6 +28,7 @@ import streamlit as st
 
 FIGURES = Path("/home/jovyan/work/reports/figures_spark_history.csv")
 CALENDAR = Path("/home/jovyan/data/history/reference/promotions.csv")
+EXPORT_REPORT = Path("/home/jovyan/work/reports/export_reference_figures_history.txt")
 MEASURES = [("views", "Views"), ("cart_adds", "Cart adds"), ("purchases", "Purchases"),
             ("orders", "Orders"), ("revenue_primary_ghs", "Revenue (GHS)")]
 ACCENT, NAVY = "#257de0", "#163a6b"
@@ -58,6 +59,22 @@ div[data-testid="stMetric"] {background: #ffffff;}
 """
 
 
+def export_time():
+    """When the figures were exported, from the export report's '# started ...' line, as '17 Dec 2026 12:14 UTC'.
+
+    A file's date on disk changes with every clone or checkout, so it cannot say when the export ran;
+    the export report records that time. Returns "unknown" if the line is missing or not in the expected form.
+    """
+    for line in EXPORT_REPORT.read_text(encoding="utf-8").splitlines():
+        if line.startswith("# started "):
+            try:
+                started = datetime.strptime(line[len("# started "):].strip(), "%Y-%m-%d %H:%M:%S UTC")
+            except ValueError:
+                return "unknown"
+            return f"{started:%d %b %Y %H:%M} UTC"
+    return "unknown"
+
+
 @st.cache_data
 def load():
     """Promotion figures as one row per (promotion, large account included), plus the calendar."""
@@ -67,7 +84,7 @@ def load():
     numeric = [c for c in rows.columns if c != "baseline_weeks_used"]
     rows[numeric] = rows[numeric].apply(pd.to_numeric, errors="coerce")
     calendar = pd.read_csv(CALENDAR, dtype=str).set_index("promo_code")
-    exported = datetime.fromtimestamp(FIGURES.stat().st_mtime, timezone.utc)
+    exported = export_time()
     return rows.reset_index(), calendar, exported
 
 
@@ -155,6 +172,13 @@ def overview(rows, calendar, bulk):
 def main():
     st.set_page_config(page_title="Kloud Kart promotions", layout="wide")
     st.markdown(STYLE, unsafe_allow_html=True)
+    missing = [str(path) for path in (FIGURES, CALENDAR, EXPORT_REPORT) if not path.is_file()]
+    if missing:
+        st.error("The page cannot start because these files are missing:\n\n"
+                 + "\n".join(f"- `{path}`" for path in missing)
+                 + "\n\nGenerate the history first (README setup step 5), then export the figures "
+                   "(README step B8, `export_reference_figures.py --dataset history`).")
+        st.stop()
     rows, calendar, exported = load()
     st.markdown('<div class="hero"><div class="eyebrow">Kloud Kart · promotions, October 2024 to September 2026'
                 '</div><h1>What each promotion did</h1><div class="subtitle">Each promotion against the same '
@@ -207,7 +231,7 @@ def main():
     overview(rows, calendar, flag)
     st.markdown(f'<div class="note">Uplift compares with past weeks; it shows what changed during a promotion, '
                 f'not proof that the promotion caused it (paydays and holidays are not adjusted for). '
-                f'Figures as last exported by the pipeline, {exported:%d %b %Y %H:%M} UTC.</div>',
+                f'Figures as last exported by the pipeline, {exported}.</div>',
                 unsafe_allow_html=True)
 
 

@@ -8,7 +8,8 @@ weekday in up to four earlier weeks, with the lift in percent. The method and
 its limits: kloudkart/promo_performance.py and DR-35.
 
 Reads only curated tables, so the rebuild must have run first. Written in one
-atomic commit (DR-29); the run is logged in ops.run_log.
+atomic commit (DR-29); the run is logged in ops.run_log. It refuses to start
+while another pipeline job is running (one writer at a time, DR-29).
 
 Run:
     docker compose exec spark spark-submit /home/jovyan/work/jobs/build_promotion_performance.py --dataset dev
@@ -20,7 +21,7 @@ import time
 
 from pyspark.sql import functions as F
 
-from kloudkart import config, promo_performance, tables as tbl
+from kloudkart import config, guards, promo_performance, tables as tbl
 from kloudkart.reports import Report, number, table
 from kloudkart.runlog import Run, ensure_tables
 from kloudkart.session import get_spark
@@ -31,6 +32,9 @@ def main():
     parser.add_argument("--dataset", choices=sorted(config.DATASETS), required=True)
     args = parser.parse_args()
 
+    busy = guards.others_running(__file__)
+    if busy:
+        sys.exit("Another pipeline job is running; wait for it to finish:\n  " + "\n  ".join(busy))
     spark = get_spark("build_promotion_performance")
     tables = tbl.for_dataset(args.dataset)
     absent = tbl.missing(spark, tables.promotions, tables.products, tables.events, tables.order_lines)

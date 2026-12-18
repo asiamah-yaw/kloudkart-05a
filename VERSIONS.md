@@ -36,11 +36,11 @@ The pandas container runs Python 3.13.14 with pandas 2.2.3 and pyarrow 24.0.0, a
 | Package | Version | Used by | Install command |
 |---|---|---|---|
 | DuckDB | 1.5.6 | the single-machine rebuild (`work/single_machine/`, `work/jobs/duckdb_rebuild.py`, `work/jobs/measure_duckdb.py`) | `docker compose --profile baseline run --rm --entrypoint pip pandas install --target /home/jovyan/work/.deps/duckdb-1.5.6 duckdb==1.5.6` (printed in the header of every DuckDB report) |
-| Streamlit | 1.68.0 | the promotion page (`work/app/promotion_page.py`) | `docker compose --profile baseline run --rm --entrypoint pip pandas install --quiet --target /home/jovyan/work/.deps/streamlit-1.68.0 streamlit==1.68.0` |
+| Streamlit | 1.68.0 | the promotion page (`work/app/promotion_page.py`) | `docker compose --profile baseline run --rm --entrypoint pip pandas install --quiet --target /home/jovyan/work/.deps/streamlit-1.68.0 -r /home/jovyan/work/app/requirements.txt` |
 
 Notes on the Streamlit folder:
 
-- **It brings its own pandas and numpy.** pip installs Streamlit's dependencies into the same folder: 34 packages with Streamlit itself, listed with their versions in [work/reports/streamlit_dependencies.txt](work/reports/streamlit_dependencies.txt), including pandas 3.1.2, numpy 2.5.5 and altair 6.4.0. With that folder on `PYTHONPATH`, the page runs on pandas 3.1.2, not the container's 2.2.3. Nothing else uses this folder.
+- **It brings its own pandas and numpy.** pip installs Streamlit's dependencies into the same folder: 34 packages with Streamlit itself, listed with their versions in [work/app/requirements.txt](work/app/requirements.txt), including pandas 3.1.2, numpy 2.5.5 and altair 6.4.0. With that folder on `PYTHONPATH`, the page runs on pandas 3.1.2, not the container's 2.2.3. Nothing else uses this folder.
 - **The install prints a warning that numba needs an older numpy.** numba belongs to the container's own packages; the page does not use it, and the newer numpy is only seen by the page. The warning does not affect the page.
 - **It must start with `--global.developmentMode false`.** Installed outside the usual package folder, Streamlit starts in development mode and answers "Not Found". The full start command is in the page's header.
 
