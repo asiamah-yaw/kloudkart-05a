@@ -8,14 +8,11 @@ generator wrote. Nothing is computed here that the pipeline did not compute:
 the page only arranges the stored figures.
 
 Run (pandas container, port bound to this machine only; Streamlit pinned in work/.deps):
-    docker compose --profile baseline run --rm -p 127.0.0.1:8501:8501 \
+    docker compose --profile baseline run --rm -p 127.0.0.1:8501:8501 -w /home/jovyan/work/app \
         -e PYTHONPATH=/home/jovyan/work/.deps/streamlit-1.68.0 --entrypoint python pandas \
-        -m streamlit run /home/jovyan/work/app/promotion_page.py --global.developmentMode false \
-        --server.address 0.0.0.0 --server.headless true --server.fileWatcherType none \
-        --browser.gatherUsageStats false --client.toolbarMode viewer \
-        --theme.base light --theme.primaryColor "#257de0" --theme.backgroundColor "#f5f8fc" \
-        --theme.secondaryBackgroundColor "#eaf1f9" --theme.borderColor "#dfe6ee" --theme.baseRadius large
-then open http://localhost:8501. Streamlit treats a copy installed outside site-packages
+        -m streamlit run promotion_page.py --global.developmentMode false
+then open http://localhost:8501. The server and theme settings are in
+work/app/.streamlit/config.toml, read from the working folder that -w sets. Streamlit treats a copy installed outside site-packages
 (as in work/.deps) as its own source code and starts in development mode, where it
 serves no page; --global.developmentMode false turns that off.
 """

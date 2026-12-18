@@ -1,0 +1,23 @@
+# Settings for the promotion page (work/app/promotion_page.py). Streamlit reads
+# this file because the page is started with the container's working folder set
+# to work/app (README section F). Only --global.developmentMode false stays on
+# the command line: without it a copy installed in work/.deps serves no page.
+
+[server]
+address = "0.0.0.0"   # inside the container; the port is bound to 127.0.0.1 on the host
+headless = true
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
+
+[theme]
+base = "light"
+primaryColor = "#257de0"
+backgroundColor = "#f5f8fc"
+secondaryBackgroundColor = "#eaf1f9"
+borderColor = "#dfe6ee"
+baseRadius = "large"

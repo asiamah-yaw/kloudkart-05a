@@ -14,7 +14,7 @@ library zips that spark-submit uses are added to the path first. No JVM and no
 Spark session start; their small memory cost is inside this measurement.
 
 Install DuckDB once, outside any timing:
-    docker compose --profile baseline run --rm --entrypoint pip pandas install --target /home/jovyan/work/.deps/duckdb-1.5.6 duckdb==1.5.6
+    docker compose --profile baseline run --rm --entrypoint pip pandas install --target /home/jovyan/work/.deps/duckdb-1.5.6 -r /home/jovyan/work/single_machine/requirements.txt
 Run:
     docker compose --profile baseline run --rm --entrypoint python pandas /home/jovyan/work/jobs/duckdb_rebuild.py --data dev --reference dev
 Outputs: work/reports/duckdb_rebuild_scale_<scale>.txt and figures_duckdb_scale_<scale>.csv

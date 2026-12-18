@@ -2,7 +2,7 @@
 
 - **Author:** Yaw Omari Asiamah
 - **Date:** 2026-12-16
-- **Status:** Sections 1 to 4 rehearsed on the dev copy on 2026-12-16 and again, as rewritten, on 2026-12-17 (two runs stopped, set back, leftovers listed, rebuilt, checked: see "Rehearsal record" at the end). The rollback of order_lines to before Finance's reasons and its repair (section 4) rehearsed on dev on 2026-12-17. On real tables the leftover listing has only ever found 0 files; deleting leftovers is proven on a throwaway table (smoke test step 11). Section 5's commands are proven on the full history (E-041, E-050); a month run stopped part way has not been rehearsed. Section 6's detection is proven on copies of real files (`work/checks/check_contract_guard.py`, 13 of 13); its steps cannot be rehearsed without adding a file to the generator's folders, which the rules forbid.
+- **Status:** The instructor's drills have not happened yet; everything below marked rehearsed is our own practice. Sections 1 to 4 rehearsed on the dev copy on 2026-12-16 and again, as rewritten, on 2026-12-17 (two runs stopped, set back, leftovers listed, rebuilt, checked: see "Rehearsal record" at the end). The rollback of order_lines to before Finance's reasons and its repair (section 4) rehearsed on dev on 2026-12-17. On real tables the leftover listing has only ever found 0 files; deleting leftovers is proven on a throwaway table (smoke test step 11). Section 5's commands are proven on the full history (E-041, E-050); a month run stopped part way has not been rehearsed. Section 6's detection is proven on copies of real files (`work/checks/check_contract_guard.py`, 13 of 13); its steps cannot be rehearsed without adding a file to the generator's folders, which the rules forbid.
 
 Every command runs from the repository folder on the lab machine. Commands are written for the full history (`history`, tables in `lake.kk`); on the dev copy use `dev` and `lake.kk_dev`. All times are UTC. Spark prints warnings in red on every command; what matters is the last lines and the saved report.
 
@@ -213,6 +213,8 @@ This detection is proven on copies of real files, outside the raw folders (`work
 Within a day, in `postmortems/<date>-<short-name>.md`: a timeline from the run log and the reports (times in UTC), how it was detected and how long that took, the effect on the numbers and for how long, what in this runbook worked and what was wrong or missing, contributing factors (blameless: about the system, not a person), and the actions taken. Keep the leftover list (`work/reports/leftovers_<table>_history.txt`) and the deletion report with it. Fix this runbook in the same commit.
 
 ## Rehearsal record
+
+Our own practice runs, on the dev copy and on copies of files. The instructor's two incident drills have not happened yet; each will get its own post-mortem (section 7).
 
 **2026-12-16, dev copy, drill 1 (a run stopped part way), sections 1, 4, 3 and 2 in that order.**
 

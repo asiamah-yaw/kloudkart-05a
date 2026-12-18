@@ -398,7 +398,7 @@ Each is written into `kloudkart/rules.py` with the cleaning step that uses it.
 | Reason | The drill asks to clean up what the failed run left behind during the lab; Iceberg's own clean-up would leave them for days. |
 | Alternative | (A) Same-day listing only, deletion later (DR-34). (C) Iceberg's Java action with no age check. |
 | Trade-off | Our code decides what is unused; reduced to checkable steps (Iceberg's file list, data files only, a saved list with a checksum, every referenced file proven on disk afterwards). |
-| Evidence | Smoke steps 11 and 12; E-051, E-052 (0 leftovers on the real tables); E-053 (drill 1 rehearsed twice on dev). |
+| Evidence | Smoke steps 11 and 12; E-051, E-052 (0 leftovers on the real tables); E-053 (our own practice of drill 1, twice on dev, before the instructor's drill). |
 | Limitation | Same-day deletion of real leftovers is proven only on a throwaway table. A file a running job is still writing looks like a leftover; the guard against another running job protects it. |
 
 ## Measurement and tuning decisions

@@ -22,8 +22,8 @@ Evidence IDs (E-0xx) refer to [evidence/register.md](evidence/register.md); deci
 | 4. Measurement report | [runtime_report.md](runtime_report.md) | Final: Pandas fails above 0.0275 of the history (E-043); DuckDB gives Spark's figures on today's volume and runs out of memory at triple (E-046, E-067, E-068); Spark UI evidence, tuning rows, layout and compression experiments; both targets held |
 | 5. Memo to Nana | [client_memo.md](client_memo.md) | Final, one page |
 | 6. Improvement beyond the brief | [improvement.md](improvement.md), [work/app/promotion_page.py](work/app/promotion_page.py) | Built: a read-only promotion page for Nana, shown running on the lab machine (E-075, [screenshot](work/reports/ui/ui_08a_promotion_page_top.png)) |
-| Recovery runbook | [runbooks/recovery.md](runbooks/recovery.md) | Written before the drills; drill 1 rehearsed twice on the dev copy with real kills (E-037, E-053); the changed-export guard proven on copies (E-038) |
-| Post-mortems | `postmortems/` | None yet: one is written within a day of each incident drill |
+| Recovery runbook | [runbooks/recovery.md](runbooks/recovery.md) | Written before the instructor's drills, which have not happened yet. Our own practice runs: drill 1 twice on the dev copy with real kills (E-037, E-053); the changed-export guard proven on copies (E-038) |
+| Post-mortems | `postmortems/` | None yet: the instructor's two incident drills have not happened; a post-mortem is written within a day of each. Our own practice runs of both drills are recorded in `runbooks/recovery.md` (Rehearsal record) and E-037, E-053, E-038. |
 | Evidence and decision registers | [evidence/register.md](evidence/register.md), [decisions/register.md](decisions/register.md) | Every measurement with its command and date; every decision with its reason, alternative and evidence |
 | Versions and environment | [VERSIONS.md](VERSIONS.md) | The lab machine, the containers, the bundle checksums, and the two added packages (DuckDB 1.5.6, Streamlit 1.68.0) with their install commands |
 
@@ -77,7 +77,7 @@ Tested on AMALITECH-PC-GHA-10605 (Microsoft Windows 11 Business, Docker Desktop 
    docker compose exec spark bash -c 'python /home/jovyan/tools/generate_history.py --cohort $COHORT --out /home/jovyan/data/history'
    ```
    The generator refuses to write into a folder that is not empty. The same cohort and scale always produce the same data.
-6. Only for the DuckDB comparison and the promotion page: install DuckDB 1.5.6 and Streamlit 1.68.0 into `work/.deps/` with the two commands in [VERSIONS.md](VERSIONS.md).
+6. Only for the DuckDB comparison and the promotion page: install DuckDB 1.5.6 and Streamlit 1.68.0 into `work/.deps/` with the two commands in [VERSIONS.md](VERSIONS.md). Both are declared in requirements files: [work/single_machine/requirements.txt](work/single_machine/requirements.txt) and [work/app/requirements.txt](work/app/requirements.txt) (Streamlit with every package it brings).
 
 ## Run order
 
@@ -140,16 +140,16 @@ A fresh rebuild (B2) already writes events by day and Finance's reasons, so thes
 | Small files against compacted files (E-052) | `docker compose exec spark spark-submit /home/jovyan/work/jobs/layout_experiment.py --dataset history --build`, then `--measure small-files`, then `--measure compacted` | [work/reports/layout_experiment_small-files_history.txt](work/reports/layout_experiment_small-files_history.txt), [work/reports/layout_experiment_compacted_history.txt](work/reports/layout_experiment_compacted_history.txt) |
 | Compression codecs (E-070) | `docker compose exec spark spark-submit /home/jovyan/work/jobs/compare_codecs.py --dataset history` | [work/reports/compare_codecs_history.txt](work/reports/compare_codecs_history.txt) |
 | Triple volume (E-063 to E-066) | `docker compose exec spark spark-submit /home/jovyan/work/jobs/make_triple.py`, then B2 to B5 and B8 with `--dataset triple`, then `docker compose exec spark python /home/jovyan/work/checks/check_triple.py`. The triple data was removed afterwards to free 12 GB (E-069) | [work/reports/rebuild_all_triple.txt](work/reports/rebuild_all_triple.txt), [work/reports/check_triple_triple.txt](work/reports/check_triple_triple.txt) |
-| Per-task figures from the Spark history server (E-071) | `docker compose --profile history up -d spark-history`, then `docker compose exec spark python /home/jovyan/work/tools/task_list.py --since 2026-12-17T11:00 --until 2026-12-17T12:20 --label history` (`--since` and `--until` are the UTC time window of the Spark runs to read from the history server; the times shown are those of the three history rebuilds in E-061) | [work/reports/task_list_history.txt](work/reports/task_list_history.txt) |
+| Per-task figures from the Spark history server (E-071) | `docker compose --profile history up -d spark-history`, then `docker compose exec spark python /home/jovyan/work/tools/task_list.py --since 2026-12-17T11:00 --until 2026-12-17T12:20 --label history` (`--since` and `--until` are the UTC time window of the Spark runs to read from the history server; the times shown are those of the three history rebuilds in E-061. For your own runs, take the window from the start and end times that `table_state.py` (B6) lists under "Recent runs", or from the `# started` line of each job's report) | [work/reports/task_list_history.txt](work/reports/task_list_history.txt) |
 
 Timed runs were taken with nothing else heavy running and a stopwatch around each command ([work/reports/wallclock_history.txt](work/reports/wallclock_history.txt)).
 
 ### F. The promotion page
 
-Needs B8 and the Streamlit install from [VERSIONS.md](VERSIONS.md). The port is bound to this machine only.
+Needs B8 and the Streamlit install from [VERSIONS.md](VERSIONS.md). The port is bound to this machine only. The server and theme settings are in [work/app/.streamlit/config.toml](work/app/.streamlit/config.toml), which Streamlit reads because `-w` starts it in `work/app`.
 
 ```powershell
-docker compose --profile baseline run --rm -p 127.0.0.1:8501:8501 -e PYTHONPATH=/home/jovyan/work/.deps/streamlit-1.68.0 --entrypoint python pandas -m streamlit run /home/jovyan/work/app/promotion_page.py --global.developmentMode false --server.address 0.0.0.0 --server.headless true --server.fileWatcherType none --browser.gatherUsageStats false --client.toolbarMode viewer --theme.base light --theme.primaryColor "#257de0" --theme.backgroundColor "#f5f8fc" --theme.secondaryBackgroundColor "#eaf1f9" --theme.borderColor "#dfe6ee" --theme.baseRadius large
+docker compose --profile baseline run --rm -p 127.0.0.1:8501:8501 -w /home/jovyan/work/app -e PYTHONPATH=/home/jovyan/work/.deps/streamlit-1.68.0 --entrypoint python pandas -m streamlit run promotion_page.py --global.developmentMode false
 ```
 
 Then open `http://localhost:8501`. The first load takes about a minute. Stop it with Ctrl + C.

@@ -1,1 +1,2 @@
-﻿220811	0	0
+copies	copies_with_another_recorded_time	copies_without_a_kept_line
+220811	0	0

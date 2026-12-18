@@ -57,7 +57,7 @@ I run the pipeline on one ordinary machine, with Spark in local mode writing Ice
 ## What this survives
 
 - **Triple volume:** correct results, every figure exactly 3 times today's, every rule check passing (E-065).
-- **A job stopped part way (drill 1):** each table is replaced in one commit, so readers never see half a result, and recovery was rehearsed (E-037, E-053).
+- **A job stopped part way (drill 1):** each table is replaced in one commit, so readers never see half a result, and recovery was practised on the dev copy before the instructor's drill (E-037, E-053).
 - **A changed export (drill 2):** files that do not fit their contract stop the job before Spark reads them (E-038).
 - **Run-to-run noise:** the targets are judged on the slowest of three runs, in one session, with a pause check (E-061).
 - **Not survived, stated:** a full rebuild inside 20 minutes at triple volume on this machine.

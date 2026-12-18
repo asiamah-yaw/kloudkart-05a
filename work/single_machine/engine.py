@@ -8,8 +8,9 @@ from pathlib import Path
 
 VERSION = "1.5.6"
 DEPS = Path(f"/home/jovyan/work/.deps/duckdb-{VERSION}")
+# The requirements file pins duckdb==1.5.6, the VERSION above.
 INSTALL = (f"docker compose --profile baseline run --rm --entrypoint pip pandas install "
-           f"--target {DEPS} duckdb=={VERSION}")
+           f"--target {DEPS} -r /home/jovyan/work/single_machine/requirements.txt")
 VERSION_REASON = ("1.5.6 rather than 2.0.x: 2.0.0 came out on 2026-10-21 and its migration guide advises "
                   "waiting for patch releases for mission-critical workloads; 1.5 is supported until March 2027 "
                   "(https://duckdb.org/docs/2.0/operations_manual/migration)")
