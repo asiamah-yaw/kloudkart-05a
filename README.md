@@ -45,7 +45,7 @@ Evidence IDs (E-0xx) refer to [evidence/register.md](evidence/register.md); deci
 | `work/tools/` | Run around real jobs: `smoke_test.py` (every Iceberg operation the pipeline uses, on throwaway tables), `table_state.py` (read only: did runs finish, which version readers see), `run_all.sh` (the rebuild path in one command), `task_list.py` (read only: per-task figures from the Spark history server) | Spark container |
 | `work/single_machine/` | The DuckDB alternative to Spark, with the same cleaning rules | Pandas container |
 | `work/app/` | The promotion page for Nana | Pandas container |
-| `work/reports/` | Saved output of every check, job and tool, one file per job and dataset, each with a header saying when and how it ran and the container's limits; `work/reports/ui/` holds the Spark UI and page screenshots | Written by the containers |
+| `work/reports/` | Saved output of every check, job and tool, one file per job and dataset, each with a header saying when and how it ran and the container's limits; `work/reports/ui/` holds the Spark UI and page screenshots. A job overwrites its own report each time it runs, so a file without a run number is always the latest run; for repeated timed runs each report was also copied to a name with a run number, for example `rebuild_all_run1_history.txt` or `reprocess_month_2025-12_triple_run3.txt`. | Written by the containers |
 
 The generated exports, the Iceberg warehouse and the Spark event logs live in Docker volumes (`kk-data`, `kk-lake`), never in this repository. The added packages live in `work/.deps/`, which Git ignores.
 
@@ -81,7 +81,7 @@ Tested on AMALITECH-PC-GHA-10605 (Microsoft Windows 11 Business, Docker Desktop 
 
 ## Run order
 
-Every command runs inside a container, so it is the same on Windows, macOS and Linux. Scripts that use Spark run with `spark-submit`; plain `python` cannot import PySpark in this image. Every check, job and tool exits with status 1 if anything it tests fails. Use `--dataset dev` instead of `--dataset history` while developing; only reports from the full history, and the lab-wide reports (`*_lab.txt`), are committed. When something goes wrong, start with [runbooks/recovery.md](runbooks/recovery.md).
+Every command runs inside a container, so it is the same on Windows, macOS and Linux. Scripts that use Spark run with `spark-submit`; plain `python` cannot import PySpark in this image. Every check, job and tool exits with status 1 if anything it tests fails. Use `--dataset dev` instead of `--dataset history` while developing; reports made on the dev copy for building and testing are not committed (`.gitignore`); committed reports are those from the full history, the lab-wide checks (`*_lab.txt`), the triple-volume copy, and the Pandas and DuckDB measurement runs at every scale, including 0.02. When something goes wrong, start with [runbooks/recovery.md](runbooks/recovery.md).
 
 ### A. Check the raw exports and diagnose them
 
@@ -140,7 +140,7 @@ A fresh rebuild (B2) already writes events by day and Finance's reasons, so thes
 | Small files against compacted files (E-052) | `docker compose exec spark spark-submit /home/jovyan/work/jobs/layout_experiment.py --dataset history --build`, then `--measure small-files`, then `--measure compacted` | [work/reports/layout_experiment_small-files_history.txt](work/reports/layout_experiment_small-files_history.txt), [work/reports/layout_experiment_compacted_history.txt](work/reports/layout_experiment_compacted_history.txt) |
 | Compression codecs (E-070) | `docker compose exec spark spark-submit /home/jovyan/work/jobs/compare_codecs.py --dataset history` | [work/reports/compare_codecs_history.txt](work/reports/compare_codecs_history.txt) |
 | Triple volume (E-063 to E-066) | `docker compose exec spark spark-submit /home/jovyan/work/jobs/make_triple.py`, then B2 to B5 and B8 with `--dataset triple`, then `docker compose exec spark python /home/jovyan/work/checks/check_triple.py`. The triple data was removed afterwards to free 12 GB (E-069) | [work/reports/rebuild_all_triple.txt](work/reports/rebuild_all_triple.txt), [work/reports/check_triple_triple.txt](work/reports/check_triple_triple.txt) |
-| Per-task figures from the Spark history server (E-071) | `docker compose --profile history up -d spark-history`, then `docker compose exec spark python /home/jovyan/work/tools/task_list.py --since 2026-12-17T11:00 --until 2026-12-17T12:20 --label history` | [work/reports/task_list_history.txt](work/reports/task_list_history.txt) |
+| Per-task figures from the Spark history server (E-071) | `docker compose --profile history up -d spark-history`, then `docker compose exec spark python /home/jovyan/work/tools/task_list.py --since 2026-12-17T11:00 --until 2026-12-17T12:20 --label history` (`--since` and `--until` are the UTC time window of the Spark runs to read from the history server; the times shown are those of the three history rebuilds in E-061) | [work/reports/task_list_history.txt](work/reports/task_list_history.txt) |
 
 Timed runs were taken with nothing else heavy running and a stopwatch around each command ([work/reports/wallclock_history.txt](work/reports/wallclock_history.txt)).
 

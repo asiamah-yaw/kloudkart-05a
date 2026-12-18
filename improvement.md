@@ -4,6 +4,12 @@
 - **Date:** 2026-12-17
 - **Evidence:** E-075 (the page running on the lab machine), E-039 (the promotion-performance table it shows)
 
+**Assumptions:**
+
+1. Nana opens the page on the lab machine; its port is bound to that machine only (127.0.0.1).
+2. The page shows the figures as last exported by `export_reference_figures.py --dataset history`; after a rebuild, the export runs again before the page shows new numbers.
+3. "Fewer one-off requests for Adwoa" is an expectation, not a measurement.
+
 ## The problem it solves
 
 Nana's question is "what did each promotion actually do?". The pipeline answers it in the promotion-performance table: 74 promotions, each measured against the same hours on the same weekday in up to four earlier ordinary weeks, with and without the large account (customer 100001). That table is 148 rows of figures in a table format only Spark can read. Today Nana can only get an answer by asking Adwoa or me to run a query, and she sees one promotion at a time in whatever form we send.

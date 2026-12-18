@@ -43,6 +43,14 @@ It changes nothing. It prints, and saves to `work/reports/table_state_history.tx
 | **at last success** | For each table, the snapshot that was current when the last successful run ended: the one to put back |
 | **Verdict** | Exit code 0: nothing needs attention. Exit code 1: one `ATTENTION` line per problem. A stopped run stays flagged until a later run succeeds |
 
+If the job listed as running is the run that was stopped, part of it is still alive and will not end by itself. The "running now" list shows commands, not run ids, so match them by job: the script in the "running now" line (for example `/home/jovyan/work/jobs/rebuild_all.py --dataset history`) belongs to the job of the same name in the table below (`rebuild_all.py` is `rebuild_all`, `reprocess_month.py` is `reprocess`, `build_promotion_performance.py` is `promo_perf`). If that job is marked NOT FINISHED in the run list, or you know it was stopped, end what is left of it, then run section 1 again:
+
+```
+docker compose exec spark pkill -9 -f <script name, for example rebuild_all.py>
+```
+
+Only do this for a run you know was stopped. `-9` ends the processes at once, so a stuck process cannot ignore it. The tables are safe: a run stopped part way never leaves a half-written table (DR-29, E-053). Every writing job refuses to start while another pipeline job is listed (one writer at a time, DR-29), so a leftover process blocks the recovery until it is ended.
+
 The run log names each job and the tables it writes:
 
 | Job in the run log | Script | Writes |

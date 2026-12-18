@@ -40,6 +40,7 @@ The pandas container runs Python 3.13.14 with pandas 2.2.3 and pyarrow 24.0.0, a
 
 Notes on the Streamlit folder:
 
+- **Direct and transitive.** The page imports three of the 34 packages itself: `streamlit`, `pandas` and `altair` (see the imports at the top of [work/app/promotion_page.py](work/app/promotion_page.py)). The other 31 are transitive: Streamlit needs them, the page does not import them. All 34 are pinned with `==`, so an install always gets the same versions (E-077). DuckDB has no dependencies of its own.
 - **It brings its own pandas and numpy.** pip installs Streamlit's dependencies into the same folder: 34 packages with Streamlit itself, listed with their versions in [work/app/requirements.txt](work/app/requirements.txt), including pandas 3.1.2, numpy 2.5.5 and altair 6.4.0. With that folder on `PYTHONPATH`, the page runs on pandas 3.1.2, not the container's 2.2.3. Nothing else uses this folder.
 - **The install prints a warning that numba needs an older numpy.** numba belongs to the container's own packages; the page does not use it, and the newer numpy is only seen by the page. The warning does not affect the page.
 - **It must start with `--global.developmentMode false`.** Installed outside the usual package folder, Streamlit starts in development mode and answers "Not Found". The full start command is in the page's header.
